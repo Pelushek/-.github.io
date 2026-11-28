@@ -187,6 +187,77 @@ html[data-theme] [style*="color:#2e7d32"],html[data-theme] [style*="color:#3f6a3
 html[data-theme] [style*="color:#666"],html[data-theme] [style*="color:#555"],html[data-theme] [style*="color:#777"],html[data-theme] [style*="color: #444"]{color:var(--muted)!important}
 html[data-theme] [style*="color:#703724"],html[data-theme] [style*="color:#765d4e"],html[data-theme] [style*="color:#a85840"],html[data-theme] [style*="color:#a4452b"]{color:var(--pill-fg)!important}
 html[data-theme] table th,html[data-theme] table td{border-color:var(--line)}
+/* ===== КОНТРАСТНЫЙ ПАТЧ ТЁМНЫХ ТЕМ (светлая тема не затронута) ===== */
+html[data-theme]{color-scheme:dark}
+/* Тёмная: без зелёного, светлые серые баблы */
+html[data-theme="dark"]{--bg:#16151a;--paper:#1f1e24;--ink:#f3efe9;--muted:#b9b4ac;--line:#46444f;--accent:#f0987a;--green:#f0c987;
+  --soft:#2a2930;--soft2:#34333b;--bubble:#4b4954;--bubble-ink:#f4f0ea;--bubble-line:#645f6e;
+  --ok-bg:#5a4a38;--ok-fg:#ffe2b3;--no-bg:#5a2a2a;--no-fg:#ffb4ab;--no-line:#8f4343;
+  --side-hi:#3a3943;--warn-bg:#4a3a14;--warn-fg:#ffe3a0;
+  --pill-bg:#6f4a3b;--pill-fg:#ffd8c6;--pill-nb:#40597a;--pill-nb-fg:#d4e6ff}
+/* Чёрно-рыжая */
+html[data-theme="ph"]{--bg:#000;--paper:#121212;--ink:#fff;--muted:#c4c4c4;--line:#474747;--accent:#ff9a1f;--green:#ff9a1f;
+  --soft:#1d1d1d;--soft2:#2a2a2a;--bubble:#3d3d3d;--bubble-ink:#fff;--bubble-line:#5c5c5c;
+  --ok-bg:#4a2e00;--ok-fg:#ffc266;--no-bg:#4a1a1a;--no-fg:#ff9a8f;--no-line:#8a3a3a;
+  --side-hi:#333;--warn-bg:#3d2800;--warn-fg:#ffc266;
+  --pill-bg:#5c3700;--pill-fg:#ffc266;--pill-nb:#3d3d3d;--pill-nb-fg:#fff}
+/* Незер */
+html[data-theme="nether"]{--bg:#221212;--paper:#2e1a19;--ink:#fbefdc;--muted:#d2bba2;--line:#6e514e;--accent:#e6bd88;--green:#4fc24f;
+  --soft:#3a2826;--soft2:#4a3532;--bubble:#6b504b;--bubble-ink:#fbefdc;--bubble-line:#8a6a64;
+  --ok-bg:#1f3a1c;--ok-fg:#9ef09e;--no-bg:#4d1414;--no-fg:#ff9b9b;--no-line:#9a2a2a;
+  --side-hi:#4a3532;--warn-bg:#4a3a1c;--warn-fg:#f0d6a8;
+  --pill-bg:#6b4a3a;--pill-fg:#ffdcae;--pill-nb:#4a4560;--pill-nb-fg:#dcd8ff}
+
+html[data-theme] #loadingOverlay{background:#000000d0;color:var(--accent)}
+html[data-theme] .links a{color:var(--accent);border-bottom-color:var(--accent)}
+html[data-theme] .links a:hover{color:var(--ink)}
+
+/* баблы: баллы, НБ, чипы, аватары — светлее и заметнее */
+html[data-theme] .mini-stat,html[data-theme] .mini-stat.full-width{background:var(--bubble);color:var(--bubble-ink)}
+html[data-theme] .mini-stat span{color:var(--bubble-ink);opacity:.85}
+html[data-theme] .mini-stat.full-width b{color:var(--accent)}
+html[data-theme] .mini-stat summary{color:var(--bubble-ink)!important}
+html[data-theme] .chip{background:var(--bubble);color:var(--bubble-ink)}
+html[data-theme] .avatar{background:var(--bubble);color:var(--accent)}
+html[data-theme] .sbadge{background:var(--ok-bg);color:var(--ok-fg)}
+html[data-theme] .sbadge.gray{background:var(--bubble);color:var(--bubble-ink)}
+html[data-theme] .hr-price.tbd{background:var(--bubble);color:var(--bubble-ink)}
+html[data-theme] .show-more-btn{background:var(--bubble);color:var(--bubble-ink);border-color:var(--bubble-line)}
+html[data-theme] .show-more-btn:hover{background:var(--soft2);border-color:var(--accent)}
+html[data-theme] .s-tab,html[data-theme] .hr-chip{background:var(--bubble);color:var(--bubble-ink);border-color:var(--bubble-line)}
+html[data-theme] .hr-chip:hover{border-color:var(--c,var(--accent))}
+html[data-theme] .s-tab.active,html[data-theme] .hr-chip.active{background:var(--accent);color:var(--ink-inv);border-color:var(--accent)}
+
+/* доска: карточки работ/мероприятий — серые баблы вместо белых */
+html[data-theme] .work-col{background:var(--soft)}
+html[data-theme] .work-card{background:var(--bubble);border-color:var(--bubble-line);color:var(--bubble-ink)}
+html[data-theme] .work-card a{color:var(--bubble-ink)}
+html[data-theme] .work-card a:hover{color:var(--accent)}
+html[data-theme] .work-card .meta{color:var(--bubble-ink)}
+html[data-theme] .points{color:var(--ok-fg)}
+html[data-theme] .work-card .thumb,html[data-theme] .work-card .thumb-fallback{background:var(--soft2);border-color:var(--bubble-line)}
+html[data-theme] .empty{color:var(--muted)}
+.ev-link:hover{background:#e8ded5!important}
+html[data-theme] .ev-link:hover{background:var(--bubble)!important}
+
+/* награды */
+html[data-theme] .reward-card.available::after{color:var(--ink-inv)}
+html[data-theme] .reward-card.bought{opacity:.88}
+html[data-theme] .reward-card.bought::after{background:var(--bubble);color:var(--bubble-ink)}
+html[data-theme] .reward-img{border-color:var(--bubble-line)}
+html[data-theme] .bb-content h3{background:var(--bubble);color:var(--bubble-ink)}
+html[data-theme] .hr-group-head h3{background:none;color:var(--ink)}
+html[data-theme] [style*="background:#eee"],html[data-theme] [style*="background:#f0f0f0"]{background:var(--bubble)!important;color:var(--bubble-ink)!important}
+
+/* главная: кнопки, афиша, раскрывающиеся блоки, памятка */
+html[data-theme] a[style*="background: var(--accent)"]{color:var(--ink-inv)!important}
+html[data-theme] a[style*="#2b3b2b"]{background:var(--accent)!important;color:var(--ink-inv)!important}
+html[data-theme] summary[style*="#2b3b2b"]{background:var(--bubble)!important;color:var(--bubble-ink)!important;border-left:4px solid var(--accent)}
+html[data-theme] details[style*="background: #f7f4ef"]{background:var(--soft)!important;border-color:var(--bubble-line)!important}
+html[data-theme] details b[style*="#e0dbd3"]{background:var(--bubble)!important;color:var(--bubble-ink)!important}
+html[data-theme] details td{background:var(--bubble)!important;color:var(--bubble-ink)!important}
+html[data-theme] [style*="background: #f9f7f4"]{background:var(--soft)!important;color:var(--ink)!important}
+
 .theme-pick{margin-top:auto;padding:14px 10px 4px;border-top:1px solid #4a4840}
 .theme-pick small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.16em;color:#8e8981;margin-bottom:8px}
 .theme-pick div{display:flex;gap:8px}
@@ -257,7 +328,7 @@ html[data-theme] table th,html[data-theme] table td{border-color:var(--line)}
  <div class="theme-pick"><small>Тема</small><div>
    <button data-t="light" title="Светлая" onclick="setTheme('light')"></button>
    <button data-t="dark" title="Тёмная" onclick="setTheme('dark')"></button>
-   <button data-t="ph" title="ПХ" onclick="setTheme('ph')"></button>
+   <button data-t="ph" title="Черно-рыжее" onclick="setTheme('ph')"></button>
    <button data-t="nether" title="Незер" onclick="setTheme('nether')"></button>
  </div></div>
 </div>
@@ -1316,7 +1387,7 @@ function animatorBoardHTML(a) {
   let htmlEvents = evs.map(e => {
      const hasUrl = e.url && /^https?:\/\//i.test(e.url);
      const linkHtml = hasUrl 
-        ? `<a href="${esc(e.url)}" target="_blank" style="display:inline-flex; align-items:center; gap:6px; background:#f2e9e1; padding:6px 10px; border-radius:6px; color:var(--accent); font-weight:700; font-size:12px; text-decoration:none; margin-bottom:8px; transition:0.2s;" onmouseover="this.style.background='#e8ded5'" onmouseout="this.style.background='#f2e9e1'">↗ Ссылка на блог/пост</a>`
+        ? `<a href="${esc(e.url)}" target="_blank" style="display:inline-flex; align-items:center; gap:6px; background:#f2e9e1; padding:6px 10px; border-radius:6px; color:var(--accent); font-weight:700; font-size:12px; text-decoration:none; margin-bottom:8px; transition:0.2s;" class="ev-link">↗ Ссылка на блог/пост</a>`
         : `<span style="display:inline-block; color:var(--muted); font-size:11px; margin-bottom:8px;">Нет ссылки</span>`;
      
      return `<div class="work-card" style="padding:12px; font-size:13px; margin-bottom:10px;">
