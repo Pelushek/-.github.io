@@ -258,6 +258,27 @@ html[data-theme] details b[style*="#e0dbd3"]{background:var(--bubble)!important;
 html[data-theme] details td{background:var(--bubble)!important;color:var(--bubble-ink)!important}
 html[data-theme] [style*="background: #f9f7f4"]{background:var(--soft)!important;color:var(--ink)!important}
 
+/* ===== НАГРАДЫ: более светлые баблы ===== */
+html[data-theme="dark"]{--avail-bg:#6b5a3c;--pill-bg:#f0b9a3;--pill-fg:#3a1d12;--pill-nb:#a9c7ee;--pill-nb-fg:#11263f;--pill-ok-bg:#f0d7a8;--pill-ok-fg:#3a2a08;--no-bg:#7a3a3a;--no-fg:#ffd9d3;--no-line:#b05a5a}
+html[data-theme="ph"]{--avail-bg:#5e3b00;--pill-bg:#ffb347;--pill-fg:#2a1700;--pill-nb:#d6d6d6;--pill-nb-fg:#111;--pill-ok-bg:#ffd08a;--pill-ok-fg:#2a1700;--no-bg:#6a2a2a;--no-fg:#ffd5cf;--no-line:#a85050}
+html[data-theme="nether"]{--avail-bg:#2f5a2b;--pill-bg:#f0c9a0;--pill-fg:#2e1608;--pill-nb:#c9c4f0;--pill-nb-fg:#1c1840;--pill-ok-bg:#b6f0b0;--pill-ok-fg:#10300d;--no-bg:#7a2a2a;--no-fg:#ffd2d2;--no-line:#b04a4a}
+html[data-theme] .reward-card{background:var(--bubble);border-color:var(--bubble-line);color:var(--bubble-ink)}
+html[data-theme] .reward-card.available{background:var(--avail-bg);border-color:var(--green)}
+html[data-theme] .reward-card.bought{background:var(--soft2);border-color:var(--bubble-line)}
+html[data-theme] .reward-desc{color:var(--bubble-ink);opacity:.8}
+html[data-theme] .reward-title{color:var(--bubble-ink)}
+html[data-theme] .reward-price{color:var(--accent)}
+html[data-theme] .reward-img{background:var(--soft2);border-color:var(--bubble-line)}
+html[data-theme] .reward-status.status-no{background:var(--no-bg);color:var(--no-fg);border-color:var(--no-line)}
+html[data-theme] .info-block{background:var(--soft);border-color:var(--bubble-line)}
+html[data-theme] .hr-card{background:var(--soft);border-color:var(--bubble-line);border-top-color:var(--c,var(--all))}
+html[data-theme] .hr-frame{background:var(--bubble)}
+html[data-theme] .hr-price{background:var(--pill-bg);color:var(--pill-fg)}
+html[data-theme] .hr-price.nb{background:var(--pill-nb);color:var(--pill-nb-fg)}
+html[data-theme] .hr-price.manual{background:var(--pill-ok-bg);color:var(--pill-ok-fg)}
+html[data-theme] .hr-note{background:var(--soft2);border-color:var(--bubble-line)}
+html[data-theme] [style*="background:#e8f5e9"]{background:var(--avail-bg)!important}
+
 .theme-pick{margin-top:auto;padding:14px 10px 4px;border-top:1px solid #4a4840}
 .theme-pick small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.16em;color:#8e8981;margin-bottom:8px}
 .theme-pick div{display:flex;gap:8px}
