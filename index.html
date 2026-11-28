@@ -279,6 +279,13 @@ html[data-theme] .hr-price.manual{background:var(--pill-ok-bg);color:var(--pill-
 html[data-theme] .hr-note{background:var(--soft2);border-color:var(--bubble-line)}
 html[data-theme] [style*="background:#e8f5e9"]{background:var(--avail-bg)!important}
 
+/* ===== ССЫЛКИ: цвет по теме вместо синего браузерного ===== */
+a{color:#a85840}
+a:hover{color:#703724}
+html[data-theme] a{color:var(--accent)}
+html[data-theme] a:hover{color:var(--ink)}
+html[data-theme] .work-card a:hover,html[data-theme] .links a:hover{color:var(--ink)}
+
 .theme-pick{margin-top:auto;padding:14px 10px 4px;border-top:1px solid #4a4840}
 .theme-pick small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.16em;color:#8e8981;margin-bottom:8px}
 .theme-pick div{display:flex;gap:8px}
