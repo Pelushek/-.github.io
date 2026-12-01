@@ -1003,11 +1003,11 @@ async function fetchData() {
     if (val(1)) importPurchases(val(1));
     if (val(2)) importAnimators(val(2));
     if (val(3)) importAnimatorPurchases(val(3));
-    if (val(4)) importManualNb(val(4));
     if (val(5)) importDesigners(val(5));
     if (val(6)) importDesignerPurchases(val(6));
     if (val(7)) importWriters(val(7));
     if (val(8)) importWriterPurchases(val(8));
+    if (val(4)) importManualNb(val(4)); // после всех сфер, иначе оформители и писатели ещё не загружены
     markArchived(val(0), artists, ['имя художника', 'имя', 'художник']);
     markArchived(val(2), animators, ['имя', 'аниматор']);
     markArchived(val(5), designers, ['имя оформителя', 'имя художника', 'имя', 'оформитель']);
