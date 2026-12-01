@@ -141,7 +141,7 @@ main{min-width:0;padding:28px clamp(18px,3vw,42px) 48px}.topbar{display:flex;ali
 
 
 
-/* ===== ТЕМЫ: светлая (по умолчанию), тёмная, черни-рижи, Незер ===== */
+/* ===== ТЕМЫ: светлая (по умолчанию), тёмная, черно-рижи, Незер ===== */
 html[data-theme]{
   --soft:#262529;--soft2:#2e2d33;--ok-bg:#1f2e1f;--ok-fg:#8fd18f;--no-bg:#3a1d1d;--no-fg:#ff8a80;--no-line:#5c2b2b;
   --side:#101014;--side-hi:#24232a;--logo:#e08a6c;--logo-ink:#101014;--warn-bg:#3a2e12;--warn-fg:#f0cf85;--ink-inv:#16151a;
@@ -221,6 +221,7 @@ html[data-theme] table th,html[data-theme] table td{border-color:var(--line)}
      <button data-view="animators_stats"><span class="ico">♙</span><span class="nav-text">Аниматоры</span></button>
      <button data-view="animators_board"><span class="ico">▦</span><span class="nav-text">Доска</span></button>
      <button data-view="animators_rewards"><span class="ico">★</span><span class="nav-text">Награды</span></button>
+     <button data-view="animators_archive"><span class="ico">†</span><span class="nav-text">Архив</span></button>
    </div>
    
    <!-- Живописцы -->
@@ -230,6 +231,7 @@ html[data-theme] table th,html[data-theme] table td{border-color:var(--line)}
      <button data-view="board"><span class="ico">▦</span><span class="nav-text">Доска</span></button>
      <button data-view="works"><span class="ico">✎</span><span class="nav-text">Все работы</span></button>
      <button data-view="rewards"><span class="ico">★</span><span class="nav-text">Награды</span></button>
+     <button data-view="artists_archive"><span class="ico">†</span><span class="nav-text">Архив</span></button>
    </div>
 
    <!-- Оформители -->
@@ -239,6 +241,7 @@ html[data-theme] table th,html[data-theme] table td{border-color:var(--line)}
      <button data-view="designers_board"><span class="ico">▦</span><span class="nav-text">Доска</span></button>
      <button data-view="designers_works"><span class="ico">✎</span><span class="nav-text">Все работы</span></button>
      <button data-view="designers_rewards"><span class="ico">★</span><span class="nav-text">Награды</span></button>
+     <button data-view="designers_archive"><span class="ico">†</span><span class="nav-text">Архив</span></button>
    </div>
 
    <!-- Писатели -->
@@ -248,6 +251,7 @@ html[data-theme] table th,html[data-theme] table td{border-color:var(--line)}
      <button data-view="writers_board"><span class="ico">▦</span><span class="nav-text">Доска</span></button>
      <button data-view="writers_works"><span class="ico">✎</span><span class="nav-text">Все работы</span></button>
      <button data-view="writers_rewards"><span class="ico">★</span><span class="nav-text">Награды</span></button>
+     <button data-view="writers_archive"><span class="ico">†</span><span class="nav-text">Архив</span></button>
    </div>
 
    <!-- Сезонка -->
@@ -957,6 +961,28 @@ async function fetchCSV(url) {
   return parseCSV(text);
 }
 
+
+// ===================== АРХИВ (умершие персонажи) =====================
+// В листах игроков/работ колонка «Статус»: «Умер» / «Архив» → персонаж уходит в архив.
+// Работы сохраняются, в сезонку не идёт, из обычных списков скрыт.
+let archiveMode = false;
+const ARCH_BASE = { animators_archive: 'animators_stats', artists_archive: 'artists', designers_archive: 'designers_artists', writers_archive: 'writers_artists' };
+const ARCH_KEEP = ['board', 'animators_board', 'designers_board', 'writers_board'];
+function isArchivedStatus(v) { return /умер|мертв|мёртв|архив|погиб|ушел|ушёл|неактив/i.test(String(v || '')); }
+function shown(p) { return archiveMode ? !!p.archived : !p.archived; }
+function markArchived(rows, list, nameAliases) {
+  if (!rows || !rows.length) return;
+  const headers = rows[0].map(norm), idx = makeIdx(headers);
+  const si = idx('статус', 'состояние', 'архив');
+  const ni = idx(...nameAliases);
+  if (si < 0 || ni < 0) return;
+  rows.slice(1).forEach(r => {
+    if (!isArchivedStatus(r[si])) return;
+    const p = list.find(x => slug(x.name) === slug((r[ni] || '').trim()));
+    if (p) p.archived = true;
+  });
+}
+
 async function fetchData() {
   $('loadingOverlay').style.display = 'flex';
   importWarnings = [];
@@ -982,6 +1008,10 @@ async function fetchData() {
     if (val(6)) importDesignerPurchases(val(6));
     if (val(7)) importWriters(val(7));
     if (val(8)) importWriterPurchases(val(8));
+    markArchived(val(0), artists, ['имя художника', 'имя', 'художник']);
+    markArchived(val(2), animators, ['имя', 'аниматор']);
+    markArchived(val(5), designers, ['имя оформителя', 'имя художника', 'имя', 'оформитель']);
+    markArchived(val(7), writers, ['имя писателя', 'имя автора', 'имя', 'писатель', 'автор']);
   } catch (e) {
     errors.push('Ошибка обработки данных: ' + e.message);
   }
@@ -1106,13 +1136,14 @@ function updateStats(){ document.querySelector('.stats').classList.toggle('three
     $('statLabel3').textContent = "Начислено баллов";
     $('statLabel4').textContent = "Без мероприятий";
     
-    $('statArtists').textContent = animators.length;
-    $('statWorks').textContent = animatorEvents.length;
-    $('statPoints').textContent = animatorEvents.reduce((s,e)=>s+(+e.points||0),0);
-    $('statEmpty').textContent = animators.filter(a=>!aEvents(a).length).length;
+    $('statArtists').textContent = animators.filter(shown).length;
+    const _ae = animatorEvents.filter(e=>shown(animators.find(a=>a.id===e.animatorId)||{}));
+    $('statWorks').textContent = _ae.length;
+    $('statPoints').textContent = _ae.reduce((s,e)=>s+(+e.points||0),0);
+    $('statEmpty').textContent = animators.filter(a=>shown(a)&&!aEvents(a).length).length;
 
     const old = $('artistFilter').value;
-    $('artistFilter').innerHTML = '<option value="">Все аниматоры</option>' + animators.slice().sort((a,b)=>a.name.localeCompare(b.name,'ru')).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
+    $('artistFilter').innerHTML = '<option value="">Все аниматоры</option>' + animators.filter(shown).slice().sort((a,b)=>a.name.localeCompare(b.name,'ru')).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
     $('artistFilter').value = old;
   } else if (view.startsWith('writers')) {
     $('statLabel1').textContent = "Писателей";
@@ -1120,13 +1151,14 @@ function updateStats(){ document.querySelector('.stats').classList.toggle('three
     $('statLabel3').textContent = "Начислено баллов";
     $('statLabel4').textContent = "Без работ";
 
-    $('statArtists').textContent = writers.length;
-    $('statWorks').textContent = writerWorks.length;
-    $('statPoints').textContent = writerWorks.reduce((s,w)=>s+(+w.points||0),0);
-    $('statEmpty').textContent = writers.filter(d=>!wWorks(d).length).length;
+    $('statArtists').textContent = writers.filter(shown).length;
+    const _ww = writerWorks.filter(w=>shown(writers.find(a=>a.id===w.artistId)||{}));
+    $('statWorks').textContent = _ww.length;
+    $('statPoints').textContent = _ww.reduce((s,w)=>s+(+w.points||0),0);
+    $('statEmpty').textContent = writers.filter(d=>shown(d)&&!wWorks(d).length).length;
 
     const oldW = $('artistFilter').value;
-    $('artistFilter').innerHTML = '<option value="">Все писатели</option>' + writers.slice().sort((a,b)=>a.name.localeCompare(b.name,'ru')).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
+    $('artistFilter').innerHTML = '<option value="">Все писатели</option>' + writers.filter(shown).slice().sort((a,b)=>a.name.localeCompare(b.name,'ru')).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
     $('artistFilter').value = oldW;
   } else if (view.startsWith('designers')) {
     $('statLabel1').textContent = "Оформителей";
@@ -1134,13 +1166,14 @@ function updateStats(){ document.querySelector('.stats').classList.toggle('three
     $('statLabel3').textContent = "Начислено баллов";
     $('statLabel4').textContent = "Без работ";
 
-    $('statArtists').textContent = designers.length;
-    $('statWorks').textContent = designerWorks.length;
-    $('statPoints').textContent = designerWorks.reduce((s,w)=>s+(+w.points||0),0);
-    $('statEmpty').textContent = designers.filter(d=>!dWorks(d).length).length;
+    $('statArtists').textContent = designers.filter(shown).length;
+    const _dw = designerWorks.filter(w=>shown(designers.find(a=>a.id===w.artistId)||{}));
+    $('statWorks').textContent = _dw.length;
+    $('statPoints').textContent = _dw.reduce((s,w)=>s+(+w.points||0),0);
+    $('statEmpty').textContent = designers.filter(d=>shown(d)&&!dWorks(d).length).length;
 
     const oldD = $('artistFilter').value;
-    $('artistFilter').innerHTML = '<option value="">Все оформители</option>' + designers.slice().sort((a,b)=>a.name.localeCompare(b.name,'ru')).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
+    $('artistFilter').innerHTML = '<option value="">Все оформители</option>' + designers.filter(shown).slice().sort((a,b)=>a.name.localeCompare(b.name,'ru')).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
     $('artistFilter').value = oldD;
   } else {
     $('statLabel1').textContent = "Художников";
@@ -1148,12 +1181,13 @@ function updateStats(){ document.querySelector('.stats').classList.toggle('three
     $('statLabel3').textContent = "Начислено баллов";
     $('statLabel4').textContent = "Без работ";
 
-    $('statArtists').textContent = artists.length;
-    $('statWorks').textContent = works.length;
-    $('statPoints').textContent = works.reduce((s,w)=>s+(+w.points||0),0);
-    $('statEmpty').textContent = artists.filter(a=>!aWorks(a).length).length;
+    $('statArtists').textContent = artists.filter(shown).length;
+    const _pw = works.filter(w=>shown(artists.find(a=>a.id===w.artistId)||{}));
+    $('statWorks').textContent = _pw.length;
+    $('statPoints').textContent = _pw.reduce((s,w)=>s+(+w.points||0),0);
+    $('statEmpty').textContent = artists.filter(a=>shown(a)&&!aWorks(a).length).length;
 
-    const old=$('artistFilter').value;$('artistFilter').innerHTML='<option value="">Все художники</option>'+artists.slice().sort((a,b)=>a.name.localeCompare(b.name,'ru')).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');$('artistFilter').value=old;
+    const old=$('artistFilter').value;$('artistFilter').innerHTML='<option value="">Все художники</option>'+artists.filter(shown).slice().sort((a,b)=>a.name.localeCompare(b.name,'ru')).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');$('artistFilter').value=old;
   }
 }
 
@@ -1191,6 +1225,7 @@ function render(){
         $('listTitle').textContent = 'Список аниматоров';
         $('listSub').textContent = 'Нажмите на карточку';
         let list = animators.filter(a => {
+           if (!shown(a)) return false;
            let filter = $('artistFilter').value;
            if (filter && a.id !== filter) return false;
            let q = slug($('search').value);
@@ -1207,6 +1242,7 @@ function render(){
         $('listTitle').textContent = 'Доска мероприятий';
         $('listSub').textContent = 'Выберите аниматора';
         let list = animators.filter(a => {
+           if (!shown(a)) return false;
            let filter = $('artistFilter').value;
            if (filter && a.id !== filter) return false;
            let q = slug($('search').value);
@@ -1240,6 +1276,7 @@ function render(){
  let sort = $('sort').value;
  
  let list=artists.filter(a=>{
+   if (!shown(a)) return false;
    if (filter && a.id !== filter) return false;
    if (q && !slug([a.name,a.catwar,a.vk,a.profile].join(' ')).includes(q)) return false;
    if (spec && !slug(a.profile).includes(spec)) return false;
@@ -1365,7 +1402,7 @@ function animatorBoardHTML(a) {
 
 function renderAnimatorRewards() {
   let options = '<option value="">Выбрать аниматора</option>';
-  animators.slice().sort((a,b)=>a.name.localeCompare(b.name,'ru')).forEach(a => {
+  animators.filter(a=>!a.archived).slice().sort((a,b)=>a.name.localeCompare(b.name,'ru')).forEach(a => {
       options += `<option value="${a.id}" ${rewardCheckAnimatorId === a.id ? 'selected' : ''}>${esc(a.name)}</option>`;
   });
 
@@ -1545,7 +1582,7 @@ function renderAllWorks(){
 
 function renderRewards() {
   let options = '<option value="">Выбрать художника</option>';
-  artists.slice().sort((a,b)=>a.name.localeCompare(b.name,'ru')).forEach(a => {
+  artists.filter(a=>!a.archived).slice().sort((a,b)=>a.name.localeCompare(b.name,'ru')).forEach(a => {
       options += `<option value="${a.id}" ${rewardCheckArtistId === a.id ? 'selected' : ''}>${esc(a.name)}</option>`;
   });
 
@@ -1728,6 +1765,7 @@ function renderDesigners(){
   let sort = $('sort').value;
 
   let list = designers.filter(d => {
+    if (!shown(d)) return false;
     if (filter && d.id !== filter) return false;
     if (q && !slug([d.name, d.catwar, d.vk, d.profile].join(' ')).includes(q)) return false;
     if (spec && !norm(d.profile).includes(spec)) return false;
@@ -1757,7 +1795,7 @@ function isDesignerRewardBought(d, title) {
 
 function renderDesignerRewards() {
   let options = '<option value="">Выбрать оформителя</option>';
-  designers.slice().sort((a,b)=>a.name.localeCompare(b.name,'ru')).forEach(d => {
+  designers.filter(a=>!a.archived).slice().sort((a,b)=>a.name.localeCompare(b.name,'ru')).forEach(d => {
     options += `<option value="${d.id}" ${rewardCheckDesignerId === d.id ? 'selected' : ''}>${esc(d.name)}</option>`;
   });
   const checked = designers.find(d => d.id === rewardCheckDesignerId);
@@ -2005,6 +2043,7 @@ function renderWriters(){
   let sort = $('sort').value;
 
   let list = writers.filter(d => {
+    if (!shown(d)) return false;
     if (filter && d.id !== filter) return false;
     if (q && !slug([d.name, d.catwar, d.vk].join(' ')).includes(q)) return false;
     return true;
@@ -2032,7 +2071,7 @@ function isWriterRewardBought(d, title) {
 
 function renderWriterRewards() {
   let options = '<option value="">Выбрать писателя</option>';
-  writers.slice().sort((a,b)=>a.name.localeCompare(b.name,'ru')).forEach(d => {
+  writers.filter(a=>!a.archived).slice().sort((a,b)=>a.name.localeCompare(b.name,'ru')).forEach(d => {
     options += `<option value="${d.id}" ${rewardCheckWriterId === d.id ? 'selected' : ''}>${esc(d.name)}</option>`;
   });
   const checked = writers.find(d => d.id === rewardCheckWriterId);
@@ -2269,7 +2308,7 @@ function seasonPickWinners(rows) {
 function seasonCalc(branch) {
   const cfg = SEASON_BRANCHES[branch];
   const ex = SEASON_EXCLUDE.map(slug);
-  const people = cfg.people().filter(p => !ex.includes(slug(p.name)));
+  const people = cfg.people().filter(p => !p.archived && !ex.includes(slug(p.name)));
   const byId = new Map(people.map(p => [p.id, p]));
   const map = new Map();
   const ensure = info => { let s = map.get(info.key); if (!s) { s = { info, stats: new Map() }; map.set(info.key, s); } return s; };
@@ -2457,7 +2496,7 @@ function renderSeasons() {
 }
 
 // Исправление 5: исправлена логика открытия подменю в сайдбаре
-function setView(v){
+function setViewInner(v){
   if (v === 'designers') v = 'designers_artists';
   if (v === 'writers') v = 'writers_artists';
   view = v;
@@ -2648,8 +2687,25 @@ function setView(v){
   $('content').innerHTML = '';
 }
 
+
+function setView(v){
+  const isArch = !!ARCH_BASE[v];
+  const base = ARCH_BASE[v] || v;
+  // из архива можно открыть доску человека, остальные переходы архив сбрасывают
+  archiveMode = isArch || (archiveMode && ARCH_KEEP.includes(base));
+  setViewInner(base);
+  if (archiveMode) {
+    const nav = document.querySelector(`.sub-nav button[data-view="${isArch ? v : base}"]`);
+    document.querySelectorAll('.sub-nav button').forEach(b => b.classList.remove('active'));
+    const arch = isArch ? nav : document.querySelector(`.sub-nav.open button[data-view$="_archive"], .sub-nav.open button[data-view="artists_archive"]`);
+    if (arch) arch.classList.add('active');
+    $('pageTitle').textContent = 'Архив · ' + $('pageTitle').textContent;
+    if (isArch) { $('listTitle').textContent = 'Архив персонажей'; $('listSub').textContent = 'Умершие персонажи: работы и баллы сохранены, в сезонку не идут'; }
+  }
+}
+
 document.querySelectorAll('button[data-view]').forEach(b=>{
-  b.onclick = () => setView(b.dataset.view);
+  b.onclick = () => { archiveMode = false; setView(b.dataset.view); };
 });
 
 function parseCSV(text){
