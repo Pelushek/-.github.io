@@ -187,105 +187,6 @@ html[data-theme] [style*="color:#2e7d32"],html[data-theme] [style*="color:#3f6a3
 html[data-theme] [style*="color:#666"],html[data-theme] [style*="color:#555"],html[data-theme] [style*="color:#777"],html[data-theme] [style*="color: #444"]{color:var(--muted)!important}
 html[data-theme] [style*="color:#703724"],html[data-theme] [style*="color:#765d4e"],html[data-theme] [style*="color:#a85840"],html[data-theme] [style*="color:#a4452b"]{color:var(--pill-fg)!important}
 html[data-theme] table th,html[data-theme] table td{border-color:var(--line)}
-/* ===== КОНТРАСТНЫЙ ПАТЧ ТЁМНЫХ ТЕМ (светлая тема не затронута) ===== */
-html[data-theme]{color-scheme:dark}
-/* Тёмная: без зелёного, светлые серые баблы */
-html[data-theme="dark"]{--bg:#16151a;--paper:#1f1e24;--ink:#f3efe9;--muted:#b9b4ac;--line:#46444f;--accent:#f0987a;--green:#f0c987;
-  --soft:#2a2930;--soft2:#34333b;--bubble:#4b4954;--bubble-ink:#f4f0ea;--bubble-line:#645f6e;
-  --ok-bg:#5a4a38;--ok-fg:#ffe2b3;--no-bg:#5a2a2a;--no-fg:#ffb4ab;--no-line:#8f4343;
-  --side-hi:#3a3943;--warn-bg:#4a3a14;--warn-fg:#ffe3a0;
-  --pill-bg:#6f4a3b;--pill-fg:#ffd8c6;--pill-nb:#40597a;--pill-nb-fg:#d4e6ff}
-/* Чёрно-рыжая */
-html[data-theme="ph"]{--bg:#000;--paper:#121212;--ink:#fff;--muted:#c4c4c4;--line:#474747;--accent:#ff9a1f;--green:#ff9a1f;
-  --soft:#1d1d1d;--soft2:#2a2a2a;--bubble:#3d3d3d;--bubble-ink:#fff;--bubble-line:#5c5c5c;
-  --ok-bg:#4a2e00;--ok-fg:#ffc266;--no-bg:#4a1a1a;--no-fg:#ff9a8f;--no-line:#8a3a3a;
-  --side-hi:#333;--warn-bg:#3d2800;--warn-fg:#ffc266;
-  --pill-bg:#5c3700;--pill-fg:#ffc266;--pill-nb:#3d3d3d;--pill-nb-fg:#fff}
-/* Незер */
-html[data-theme="nether"]{--bg:#221212;--paper:#2e1a19;--ink:#fbefdc;--muted:#d2bba2;--line:#6e514e;--accent:#e6bd88;--green:#4fc24f;
-  --soft:#3a2826;--soft2:#4a3532;--bubble:#6b504b;--bubble-ink:#fbefdc;--bubble-line:#8a6a64;
-  --ok-bg:#1f3a1c;--ok-fg:#9ef09e;--no-bg:#4d1414;--no-fg:#ff9b9b;--no-line:#9a2a2a;
-  --side-hi:#4a3532;--warn-bg:#4a3a1c;--warn-fg:#f0d6a8;
-  --pill-bg:#6b4a3a;--pill-fg:#ffdcae;--pill-nb:#4a4560;--pill-nb-fg:#dcd8ff}
-
-html[data-theme] #loadingOverlay{background:#000000d0;color:var(--accent)}
-html[data-theme] .links a{color:var(--accent);border-bottom-color:var(--accent)}
-html[data-theme] .links a:hover{color:var(--ink)}
-
-/* баблы: баллы, НБ, чипы, аватары — светлее и заметнее */
-html[data-theme] .mini-stat,html[data-theme] .mini-stat.full-width{background:var(--bubble);color:var(--bubble-ink)}
-html[data-theme] .mini-stat span{color:var(--bubble-ink);opacity:.85}
-html[data-theme] .mini-stat.full-width b{color:var(--accent)}
-html[data-theme] .mini-stat summary{color:var(--bubble-ink)!important}
-html[data-theme] .chip{background:var(--bubble);color:var(--bubble-ink)}
-html[data-theme] .avatar{background:var(--bubble);color:var(--accent)}
-html[data-theme] .sbadge{background:var(--ok-bg);color:var(--ok-fg)}
-html[data-theme] .sbadge.gray{background:var(--bubble);color:var(--bubble-ink)}
-html[data-theme] .hr-price.tbd{background:var(--bubble);color:var(--bubble-ink)}
-html[data-theme] .show-more-btn{background:var(--bubble);color:var(--bubble-ink);border-color:var(--bubble-line)}
-html[data-theme] .show-more-btn:hover{background:var(--soft2);border-color:var(--accent)}
-html[data-theme] .s-tab,html[data-theme] .hr-chip{background:var(--bubble);color:var(--bubble-ink);border-color:var(--bubble-line)}
-html[data-theme] .hr-chip:hover{border-color:var(--c,var(--accent))}
-html[data-theme] .s-tab.active,html[data-theme] .hr-chip.active{background:var(--accent);color:var(--ink-inv);border-color:var(--accent)}
-
-/* доска: карточки работ/мероприятий — серые баблы вместо белых */
-html[data-theme] .work-col{background:var(--soft)}
-html[data-theme] .work-card{background:var(--bubble);border-color:var(--bubble-line);color:var(--bubble-ink)}
-html[data-theme] .work-card a{color:var(--bubble-ink)}
-html[data-theme] .work-card a:hover{color:var(--accent)}
-html[data-theme] .work-card .meta{color:var(--bubble-ink)}
-html[data-theme] .points{color:var(--ok-fg)}
-html[data-theme] .work-card .thumb,html[data-theme] .work-card .thumb-fallback{background:var(--soft2);border-color:var(--bubble-line)}
-html[data-theme] .empty{color:var(--muted)}
-.ev-link:hover{background:#e8ded5!important}
-html[data-theme] .ev-link:hover{background:var(--bubble)!important}
-
-/* награды */
-html[data-theme] .reward-card.available::after{color:var(--ink-inv)}
-html[data-theme] .reward-card.bought{opacity:.88}
-html[data-theme] .reward-card.bought::after{background:var(--bubble);color:var(--bubble-ink)}
-html[data-theme] .reward-img{border-color:var(--bubble-line)}
-html[data-theme] .bb-content h3{background:var(--bubble);color:var(--bubble-ink)}
-html[data-theme] .hr-group-head h3{background:none;color:var(--ink)}
-html[data-theme] [style*="background:#eee"],html[data-theme] [style*="background:#f0f0f0"]{background:var(--bubble)!important;color:var(--bubble-ink)!important}
-
-/* главная: кнопки, афиша, раскрывающиеся блоки, памятка */
-html[data-theme] a[style*="background: var(--accent)"]{color:var(--ink-inv)!important}
-html[data-theme] a[style*="#2b3b2b"]{background:var(--accent)!important;color:var(--ink-inv)!important}
-html[data-theme] summary[style*="#2b3b2b"]{background:var(--bubble)!important;color:var(--bubble-ink)!important;border-left:4px solid var(--accent)}
-html[data-theme] details[style*="background: #f7f4ef"]{background:var(--soft)!important;border-color:var(--bubble-line)!important}
-html[data-theme] details b[style*="#e0dbd3"]{background:var(--bubble)!important;color:var(--bubble-ink)!important}
-html[data-theme] details td{background:var(--bubble)!important;color:var(--bubble-ink)!important}
-html[data-theme] [style*="background: #f9f7f4"]{background:var(--soft)!important;color:var(--ink)!important}
-
-/* ===== НАГРАДЫ: более светлые баблы ===== */
-html[data-theme="dark"]{--avail-bg:#6b5a3c;--pill-bg:#f0b9a3;--pill-fg:#3a1d12;--pill-nb:#a9c7ee;--pill-nb-fg:#11263f;--pill-ok-bg:#f0d7a8;--pill-ok-fg:#3a2a08;--no-bg:#7a3a3a;--no-fg:#ffd9d3;--no-line:#b05a5a}
-html[data-theme="ph"]{--avail-bg:#5e3b00;--pill-bg:#ffb347;--pill-fg:#2a1700;--pill-nb:#d6d6d6;--pill-nb-fg:#111;--pill-ok-bg:#ffd08a;--pill-ok-fg:#2a1700;--no-bg:#6a2a2a;--no-fg:#ffd5cf;--no-line:#a85050}
-html[data-theme="nether"]{--avail-bg:#2f5a2b;--pill-bg:#f0c9a0;--pill-fg:#2e1608;--pill-nb:#c9c4f0;--pill-nb-fg:#1c1840;--pill-ok-bg:#b6f0b0;--pill-ok-fg:#10300d;--no-bg:#7a2a2a;--no-fg:#ffd2d2;--no-line:#b04a4a}
-html[data-theme] .reward-card{background:var(--bubble);border-color:var(--bubble-line);color:var(--bubble-ink)}
-html[data-theme] .reward-card.available{background:var(--avail-bg);border-color:var(--green)}
-html[data-theme] .reward-card.bought{background:var(--soft2);border-color:var(--bubble-line)}
-html[data-theme] .reward-desc{color:var(--bubble-ink);opacity:.8}
-html[data-theme] .reward-title{color:var(--bubble-ink)}
-html[data-theme] .reward-price{color:var(--accent)}
-html[data-theme] .reward-img{background:var(--soft2);border-color:var(--bubble-line)}
-html[data-theme] .reward-status.status-no{background:var(--no-bg);color:var(--no-fg);border-color:var(--no-line)}
-html[data-theme] .info-block{background:var(--soft);border-color:var(--bubble-line)}
-html[data-theme] .hr-card{background:var(--soft);border-color:var(--bubble-line);border-top-color:var(--c,var(--all))}
-html[data-theme] .hr-frame{background:var(--bubble)}
-html[data-theme] .hr-price{background:var(--pill-bg);color:var(--pill-fg)}
-html[data-theme] .hr-price.nb{background:var(--pill-nb);color:var(--pill-nb-fg)}
-html[data-theme] .hr-price.manual{background:var(--pill-ok-bg);color:var(--pill-ok-fg)}
-html[data-theme] .hr-note{background:var(--soft2);border-color:var(--bubble-line)}
-html[data-theme] [style*="background:#e8f5e9"]{background:var(--avail-bg)!important}
-
-/* ===== ССЫЛКИ: цвет по теме вместо синего браузерного ===== */
-a{color:#a85840}
-a:hover{color:#703724}
-html[data-theme] a{color:var(--accent)}
-html[data-theme] a:hover{color:var(--ink)}
-html[data-theme] .work-card a:hover,html[data-theme] .links a:hover{color:var(--ink)}
-
 .theme-pick{margin-top:auto;padding:14px 10px 4px;border-top:1px solid #4a4840}
 .theme-pick small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.16em;color:#8e8981;margin-bottom:8px}
 .theme-pick div{display:flex;gap:8px}
@@ -356,7 +257,7 @@ html[data-theme] .work-card a:hover,html[data-theme] .links a:hover{color:var(--
  <div class="theme-pick"><small>Тема</small><div>
    <button data-t="light" title="Светлая" onclick="setTheme('light')"></button>
    <button data-t="dark" title="Тёмная" onclick="setTheme('dark')"></button>
-   <button data-t="ph" title="Черно-рыжее" onclick="setTheme('ph')"></button>
+   <button data-t="ph" title="ПХ" onclick="setTheme('ph')"></button>
    <button data-t="nether" title="Незер" onclick="setTheme('nether')"></button>
  </div></div>
 </div>
@@ -1415,7 +1316,7 @@ function animatorBoardHTML(a) {
   let htmlEvents = evs.map(e => {
      const hasUrl = e.url && /^https?:\/\//i.test(e.url);
      const linkHtml = hasUrl 
-        ? `<a href="${esc(e.url)}" target="_blank" style="display:inline-flex; align-items:center; gap:6px; background:#f2e9e1; padding:6px 10px; border-radius:6px; color:var(--accent); font-weight:700; font-size:12px; text-decoration:none; margin-bottom:8px; transition:0.2s;" class="ev-link">↗ Ссылка на блог/пост</a>`
+        ? `<a href="${esc(e.url)}" target="_blank" style="display:inline-flex; align-items:center; gap:6px; background:#f2e9e1; padding:6px 10px; border-radius:6px; color:var(--accent); font-weight:700; font-size:12px; text-decoration:none; margin-bottom:8px; transition:0.2s;" onmouseover="this.style.background='#e8ded5'" onmouseout="this.style.background='#f2e9e1'">↗ Ссылка на блог/пост</a>`
         : `<span style="display:inline-block; color:var(--muted); font-size:11px; margin-bottom:8px;">Нет ссылки</span>`;
      
      return `<div class="work-card" style="padding:12px; font-size:13px; margin-bottom:10px;">
@@ -1904,7 +1805,6 @@ function renderDesignerRewards() {
             <li><b>Таблицы</b> — 1–4 балла (лёгкие, средние, сложные);</li>
             <li><b>Гугл-документы</b> — 1–4 балла;</li>
             <li><b>Блоги</b> (на ивенты/конкурсы и прочее) — 4–8 баллов;</li>
-            <li><b>Сайты</b> (на ивенты/конкурсы и прочее) — 8–30 баллов;</li>
             <li><b>Уроки</b> — 4 балла.</li>
         </ul>
     </div>
@@ -2327,10 +2227,12 @@ function seasonPeriod(i) {
   return i.startY === i.endY ? `${a}–${b} ${i.endY}` : `${a} ${i.startY} – ${b} ${i.endY}`;
 }
 function seasonFmt(d) { return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear(); }
+// окно выдачи — ровно месяц с даты выдачи (01.11 → до 01.12)
+function seasonIssueEnd(info) { return new Date(info.issue.getFullYear(), info.issue.getMonth() + 1, info.issue.getDate()); }
 function seasonStatus(info, now) {
   if (now < info.start) return 'future';
   if (now <= info.end) return 'current';
-  if (now < new Date(info.issue.getTime() + SEASON_ISSUE_DAYS * 864e5)) return 'issuing';
+  if (now < seasonIssueEnd(info)) return 'issuing';
   return 'done';
 }
 
@@ -2409,7 +2311,7 @@ function seasonIssued(branch, person, season) {
     if (!m) return seasonStatus(season, now) === 'issuing';
     let y = +m[3]; if (y < 100) y += 2000;
     const d = new Date(y, +m[2] - 1, +m[1]);
-    return d >= season.issue && d < new Date(season.issue.getTime() + SEASON_ISSUE_DAYS * 864e5);
+    return d >= season.issue && d < seasonIssueEnd(season);
   });
 }
 
@@ -2432,7 +2334,6 @@ function seasonCostumeHit(branch, person, title) {
     const st = seasonStatus(o.info, now);
     const reasons = w.map(x => SEASON_REASON[x]).join(', ');
     if (st === 'issuing') return { title: seasonTitle(o.info), issue: seasonFmt(o.info.issue), reasons, issued: seasonIssued(branch, person, o.info) };
-    if (!seasonIssuedEver(branch, person, o.info)) return { title: seasonTitle(o.info), issue: seasonFmt(o.info.issue), reasons, issued: false };
   }
   // текущий сезон ещё идёт: подсвечиваем тех, кто сейчас в топе
   {
