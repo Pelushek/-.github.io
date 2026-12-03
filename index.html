@@ -358,6 +358,12 @@ html[data-theme] .dv-task{background:var(--bubble,var(--soft));border-color:var(
 .dv-form .dv-chkl{display:flex;align-items:center;gap:8px;font-weight:500;margin:4px 0}
 .dv-add{display:flex;gap:8px;margin-top:10px}
 .dv-add input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
+.dv-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.dv-link{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:8px;padding:3px 3px 3px 10px;font-size:12.5px;background:var(--paper);max-width:100%}
+.dv-link a{font-weight:600;text-decoration:none;word-break:break-all}
+.dv-link button{border:0;background:transparent;color:var(--muted);cursor:pointer;padding:3px 7px}
+.dv-lform{display:grid;gap:6px;margin-top:8px}
+.dv-lform input{padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);min-width:0}
 .dv-thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .dv-thumbs .dv-gt{width:104px}
 .dv-task{flex-wrap:wrap}
@@ -3148,7 +3154,9 @@ const DEV_PARTS = [
   { k: 'org', label: 'Организаторство',      color: '#647b62' }
 ];
 const devImg = (id, sz) => `https://lh3.googleusercontent.com/d/${encodeURIComponent(id)}=${sz || 'w800'}`; // этот адрес сохраняет прозрачность PNG
-let devStatusText = '', devNoteEdit = '', devUploadFor = '';
+let devStatusText = '', devNoteEdit = '', devLinkEdit = '', devUploadFor = '';
+// что можно прикладывать к задачам каждой части: картинки (img) и/или ссылки на документы (link)
+const DEV_CAPS = { art: { img: 1 }, wri: { link: 1 }, des: { img: 1, link: 1 }, org: { link: 1 } };
 
 function devStatus(msg, ms) {
   devStatusText = msg;
@@ -3200,8 +3208,8 @@ async function devDo(body, apply, revert) {
 const devCur = () => devAdm.find(e => e.id === devSel);
 const devTask = id => { const ev = devCur(); return ev && ev.tasks.find(t => t.id === id); };
 
-function devPick(id) { devSel = id; devNoteEdit = ''; render(); }
-function devPickPart(k) { devPart = k; devNoteEdit = ''; render(); }
+function devPick(id) { devSel = id; devNoteEdit = ''; devLinkEdit = ''; render(); }
+function devPickPart(k) { devPart = k; devNoteEdit = ''; devLinkEdit = ''; render(); }
 function devToggle(id) {
   const t = devTask(id); if (!t) return;
   const nv = !t.done; t.done = nv; render();
@@ -3215,11 +3223,25 @@ function devDelTask(id) {
   const ev = devCur(); if (!ev || !confirm('Удалить задачу вместе с её картинками?')) return;
   devDo({ action: 'deleteTask', taskId: id }, () => { ev.tasks = ev.tasks.filter(t => t.id !== id); });
 }
-function devEditNote(id) { devNoteEdit = id; render(); const el = $('devNote'); if (el) el.focus(); }
+function devEditNote(id) { devNoteEdit = id; devLinkEdit = ''; render(); const el = $('devNote'); if (el) el.focus(); }
 function devCancelNote() { devNoteEdit = ''; render(); }
 function devSaveNote(id) {
   const t = devTask(id), v = $('devNote').value;
   devDo({ action: 'setNote', taskId: id, note: v }, () => { t.note = v; devNoteEdit = ''; });
+}
+function devEditLink(id) { devLinkEdit = id; devNoteEdit = ''; render(); const el = $('devLinkUrl'); if (el) el.focus(); }
+function devCancelLink() { devLinkEdit = ''; render(); }
+function devSaveLink(id) {
+  const t = devTask(id); if (!t) return;
+  let url = $('devLinkUrl').value.trim(); const title = $('devLinkTitle').value.trim();
+  if (!url) { devStatus('Вставьте ссылку', 4000); return; }
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  try { new URL(url); } catch (e) { devStatus('Ссылка выглядит неправильно', 5000); return; }
+  devDo({ action: 'addLink', taskId: id, url, title }, j => { t.links = (t.links || []).concat(j.link); devLinkEdit = ''; });
+}
+function devRemoveLink(taskId, i) {
+  const t = devTask(taskId); const l = t && t.links && t.links[i]; if (!l || !confirm('Удалить ссылку?')) return;
+  devDo({ action: 'removeLink', taskId, url: l.url }, () => { t.links = t.links.filter((x, j) => j !== i); });
 }
 function devSaveEvent() {
   const ev = devCur(); if (!ev) return;
@@ -3320,16 +3342,23 @@ function devAdminHTML(ev) {
   const st = devStatsAdm(ev);
   const cur = st.parts.find(p => p.k === devPart) || st.parts[0];
   const thumbs = t => t.imgs.length ? `<div class="dv-thumbs">${t.imgs.map(id => `<div class="dv-gt"><a href="${esc(devImg(id, 'w1600'))}" target="_blank" rel="noopener" title="Открыть картинку"><img src="${esc(devImg(id, 'w400'))}" alt="Картинка к задаче «${esc(t.label)}»" loading="lazy"></a><button class="dv-x" aria-label="Удалить картинку" onclick="devRemoveImg('${esc(t.id)}','${esc(id)}')">✕</button></div>`).join('')}</div>` : '';
+  const caps = DEV_CAPS[cur.k] || {};
+  const linkName = l => l.title || (() => { try { return new URL(l.url).hostname.replace(/^www\./, ''); } catch (e) { return l.url; } })();
+  const linksHTML = t => (t.links && t.links.length) ? `<div class="dv-links">${t.links.map((l, i) => /^https?:\/\//i.test(l.url) ? `<span class="dv-link"><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="${esc(l.url)}">↗ ${esc(linkName(l))}</a><button aria-label="Удалить ссылку" onclick="devRemoveLink('${esc(t.id)}',${i})">✕</button></span>` : '').join('')}</div>` : '';
+  const linkForm = t => `<div class="dv-lform"><label class="dv-sr" for="devLinkTitle">Название ссылки</label><input id="devLinkTitle" type="text" placeholder="Название (необязательно)"><label class="dv-sr" for="devLinkUrl">Ссылка на документ</label><input id="devLinkUrl" type="url" placeholder="https://docs.google.com/…" onkeydown="if(event.key==='Enter')devSaveLink('${esc(t.id)}')"><div class="dv-mini"><button onclick="devSaveLink('${esc(t.id)}')">Сохранить</button><button onclick="devCancelLink()">Отмена</button></div></div>`;
   const taskRow = t => `<div class="dv-task ${t.done ? 'done' : ''}">
       <button class="dv-chk" aria-pressed="${t.done}" aria-label="${esc(t.label)}" onclick="devToggle('${esc(t.id)}')"><span class="dv-box">${t.done ? '✓' : ''}</span></button>
       <div style="flex:1;min-width:0"><div class="dv-tt" style="font-weight:600">${esc(t.label)}</div>
         ${devNoteEdit === t.id
           ? `<textarea id="devNote" rows="3" style="width:100%;margin-top:6px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);box-sizing:border-box">${esc(t.note)}</textarea><div class="dv-mini" style="margin-top:6px"><button onclick="devSaveNote('${esc(t.id)}')">Сохранить</button><button onclick="devCancelNote()">Отмена</button></div>`
           : (t.note ? `<div class="dv-note">${esc(t.note)}</div>` : '')}
+        ${linksHTML(t)}
+        ${devLinkEdit === t.id ? linkForm(t) : ''}
         ${thumbs(t)}
       </div>
-      <div class="dv-mini"><button onclick="devPickImage('${esc(t.id)}')" title="Добавить картинку к этой задаче">＋ Картинка</button><button onclick="devEditNote('${esc(t.id)}')" title="Заметка к этой задаче">＋ Заметка</button><button onclick="devDelTask('${esc(t.id)}')" aria-label="Удалить задачу">✕</button></div>
+      <div class="dv-mini">${caps.img ? `<button onclick="devPickImage('${esc(t.id)}')" title="Добавить картинку к этой задаче">＋ Картинка</button>` : ''}${caps.link ? `<button onclick="devEditLink('${esc(t.id)}')" title="Добавить ссылку на документ">＋ Ссылка</button>` : ''}<button onclick="devEditNote('${esc(t.id)}')" title="Заметка к этой задаче">＋ Заметка</button><button onclick="devDelTask('${esc(t.id)}')" aria-label="Удалить задачу">✕</button></div>
     </div>`;
+  const hint = caps.img && caps.link ? 'К задаче можно приложить картинки, ссылки на документы и заметку.' : caps.link ? 'К задаче можно приложить ссылки на документы (где лежит работа) и заметку.' : 'К задаче можно приложить картинки и заметку.';
   return `<section class="dv-card dv-pad">
       <h2 class="dv-h">Мероприятие и баннер</h2>
       <div class="dv-cols">
@@ -3348,7 +3377,7 @@ function devAdminHTML(ev) {
     </section>
     <section class="dv-card dv-pad">
       <h2 class="dv-h">Задачи и материалы · общая готовность ${st.pct}%</h2>
-      <p class="dv-note" style="margin:-6px 0 14px">Картинки и заметки добавляются к конкретной задаче и показываются прямо под ней.</p>
+      <p class="dv-note" style="margin:-6px 0 14px">${hint} Всё показывается прямо под своей задачей.</p>
       <div class="dv-tabs">${st.parts.map(p => `<button class="s-tab ${p.k === cur.k ? 'active' : ''}" onclick="devPickPart('${p.k}')">${esc(p.label)} · ${p.total ? p.pct + '%' : '—'}</button>`).join('')}</div>
       <div class="dv-cols">
         <div>
