@@ -358,7 +358,9 @@ html[data-theme] .dv-task{background:var(--bubble,var(--soft));border-color:var(
 .dv-form .dv-chkl{display:flex;align-items:center;gap:8px;font-weight:500;margin:4px 0}
 .dv-add{display:flex;gap:8px;margin-top:10px}
 .dv-add input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
-.dv-gal{grid-template-columns:repeat(3,minmax(0,1fr))}
+.dv-thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.dv-thumbs .dv-gt{width:104px}
+.dv-task{flex-wrap:wrap}
 @media (max-width:900px){.dv-banner{height:180px}.dv-bt h2{font-size:28px}.dv-info>div{border-right:0;border-bottom:1px solid var(--line)}}
 </style></head>
 <body>
@@ -3317,16 +3319,16 @@ function devOverHTML(ev) {
 function devAdminHTML(ev) {
   const st = devStatsAdm(ev);
   const cur = st.parts.find(p => p.k === devPart) || st.parts[0];
-  const gal = [];
-  cur.tasks.forEach(t => t.imgs.forEach(id => gal.push(`<div class="dv-gt"><a href="${esc(devImg(id, 'w1600'))}" target="_blank" rel="noopener" title="${esc(t.label)}"><img src="${esc(devImg(id, 'w400'))}" alt="${esc(t.label)}" loading="lazy"></a><button class="dv-x" aria-label="Удалить картинку" onclick="devRemoveImg('${esc(t.id)}','${esc(id)}')">✕</button></div>`)));
+  const thumbs = t => t.imgs.length ? `<div class="dv-thumbs">${t.imgs.map(id => `<div class="dv-gt"><a href="${esc(devImg(id, 'w1600'))}" target="_blank" rel="noopener" title="Открыть картинку"><img src="${esc(devImg(id, 'w400'))}" alt="Картинка к задаче «${esc(t.label)}»" loading="lazy"></a><button class="dv-x" aria-label="Удалить картинку" onclick="devRemoveImg('${esc(t.id)}','${esc(id)}')">✕</button></div>`).join('')}</div>` : '';
   const taskRow = t => `<div class="dv-task ${t.done ? 'done' : ''}">
       <button class="dv-chk" aria-pressed="${t.done}" aria-label="${esc(t.label)}" onclick="devToggle('${esc(t.id)}')"><span class="dv-box">${t.done ? '✓' : ''}</span></button>
       <div style="flex:1;min-width:0"><div class="dv-tt" style="font-weight:600">${esc(t.label)}</div>
         ${devNoteEdit === t.id
           ? `<textarea id="devNote" rows="3" style="width:100%;margin-top:6px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);box-sizing:border-box">${esc(t.note)}</textarea><div class="dv-mini" style="margin-top:6px"><button onclick="devSaveNote('${esc(t.id)}')">Сохранить</button><button onclick="devCancelNote()">Отмена</button></div>`
           : (t.note ? `<div class="dv-note">${esc(t.note)}</div>` : '')}
+        ${thumbs(t)}
       </div>
-      <div class="dv-mini"><button onclick="devPickImage('${esc(t.id)}')" title="Добавить картинку">Картинка</button><button onclick="devEditNote('${esc(t.id)}')" title="Заметка">Заметка</button><button onclick="devDelTask('${esc(t.id)}')" aria-label="Удалить задачу">✕</button></div>
+      <div class="dv-mini"><button onclick="devPickImage('${esc(t.id)}')" title="Добавить картинку к этой задаче">＋ Картинка</button><button onclick="devEditNote('${esc(t.id)}')" title="Заметка к этой задаче">＋ Заметка</button><button onclick="devDelTask('${esc(t.id)}')" aria-label="Удалить задачу">✕</button></div>
     </div>`;
   return `<section class="dv-card dv-pad">
       <h2 class="dv-h">Мероприятие и баннер</h2>
@@ -3346,16 +3348,13 @@ function devAdminHTML(ev) {
     </section>
     <section class="dv-card dv-pad">
       <h2 class="dv-h">Задачи и материалы · общая готовность ${st.pct}%</h2>
+      <p class="dv-note" style="margin:-6px 0 14px">Картинки и заметки добавляются к конкретной задаче и показываются прямо под ней.</p>
       <div class="dv-tabs">${st.parts.map(p => `<button class="s-tab ${p.k === cur.k ? 'active' : ''}" onclick="devPickPart('${p.k}')">${esc(p.label)} · ${p.total ? p.pct + '%' : '—'}</button>`).join('')}</div>
       <div class="dv-cols">
         <div>
           <div class="dv-k" style="margin-bottom:8px">Задачи · ${cur.n} из ${cur.total}</div>
           ${cur.tasks.length ? cur.tasks.map(taskRow).join('') : '<div class="empty">В этой части пока нет задач</div>'}
           <div class="dv-add"><label for="devNewTask" class="dv-sr">Новая задача</label><input id="devNewTask" type="text" placeholder="Новая задача…" onkeydown="if(event.key==='Enter')devAddTask()"><button class="btn" onclick="devAddTask()">Добавить</button></div>
-        </div>
-        <div>
-          <div class="dv-k" style="margin-bottom:8px">Материалы части</div>
-          ${gal.length ? `<div class="dv-gal">${gal.join('')}</div>` : '<div class="empty">Картинок пока нет. Нажмите «Картинка» у нужной задачи.</div>'}
         </div>
       </div>
     </section>
