@@ -3166,37 +3166,25 @@ function devStatus(msg, ms) {
 function devDropAuth() { devAuth = false; devPw = ''; devAdm = []; try { sessionStorage.removeItem('devPw'); } catch (e) {} }
 
 async function devPost(body) {
-  const r = await fetch(DEV_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ password: devPw }, body)) });
-  const j = await r.json();
-  if (!j.ok) throw new Error(j.error || 'Ошибка сервера');
-  return j;
-}
-async function devLoad() {
-  if (!DEV_API_URL) { render(); return; }
-  devLoading = true; devErr = ''; render();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 30000); 
   try {
-    if (view === 'dev_admin' && devAuth) {
-      try { devAdm = (await devPost({ action: 'list' })).events; }
-      catch (e) { if (/пароль/i.test(e.message)) devDropAuth(); else throw e; }
-    }
-    if (view === 'dev_over') {
-      const j = await (await fetch(DEV_API_URL + '?action=overview')).json();
-      if (!j.ok) throw new Error(j.error || 'Ошибка сервера');
-      devPub = j.events;
-    }
-  } catch (e) { devErr = 'Не удалось загрузить данные: ' + e.message; }
-  devLoading = false; render();
+    const r = await fetch(DEV_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(Object.assign({ password: devPw }, body)),
+      signal: ctrl.signal
+    });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'Ошибка сервера');
+    return j;
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error('Сервер не ответил за 30 секунд — попробуйте ещё раз');
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
 }
-async function devLogin() {
-  const pw = $('devPw').value, err = $('devPwErr');
-  err.style.display = 'none'; devPw = pw;
-  try {
-    await devPost({ action: 'login' });
-    devAuth = true; try { sessionStorage.setItem('devPw', pw); } catch (e) {}
-    devLoad();
-  } catch (e) { devPw = ''; err.textContent = e.message; err.style.display = 'block'; }
-}
-function devLogout() { devDropAuth(); setView('dev_over'); }
 
 // выполняет запись на сервер; после ответа перерисовывает страницу
 async function devDo(body, apply, revert) {
