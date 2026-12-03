@@ -295,6 +295,71 @@ html[data-theme] .work-card a:hover,html[data-theme] .links a:hover{color:var(--
 .theme-pick button[data-t="dark"]{background:linear-gradient(135deg,#1f1e24 50%,#e08a6c 50%)}
 .theme-pick button[data-t="ph"]{background:linear-gradient(135deg,#000 50%,#ff9000 50%)}
 .theme-pick button[data-t="nether"]{background:linear-gradient(135deg,#221212 50%,#d3a975 50%)}
+
+/* ===== В РАЗРАБОТКЕ ===== */
+.dv-wrap{max-width:940px;margin:0 auto}
+.dv-top{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:24px}
+.dv-top h1{font-size:27px;margin:5px 0 0;letter-spacing:-.04em}
+.dv-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dv-badge{background:#e3ecde;color:#2f4a2c;padding:7px 12px;border-radius:999px;font-weight:700;font-size:12px}
+.dv-card{background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow);margin-bottom:20px}
+.dv-pad{padding:22px}
+.dv-banner{position:relative;height:230px;background:linear-gradient(115deg,#292824 0%,#5a3b30 50%,#c86f52 100%) center/cover no-repeat;display:flex;align-items:flex-end}
+.dv-scrim{position:absolute;inset:0;background:linear-gradient(transparent 35%,rgba(0,0,0,.72))}
+.dv-bt{position:relative;padding:0 32px 26px;color:#fff;width:100%}
+.dv-bt h2{font-size:38px;margin:10px 0 0;letter-spacing:-.04em;line-height:1.1;color:#fff;border:0;padding:0}
+.dv-chip{display:inline-block;background:#ffffff2e;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.dv-info{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.dv-info>div{padding:18px 24px;border-right:1px solid var(--line)}
+.dv-info>div:last-child{border-right:0}
+.dv-k{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:700}
+.dv-v{font-size:17px;font-weight:700;margin-top:4px}
+.dv-track{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.dv-track i{display:block;height:100%;border-radius:99px;background:var(--c,var(--ink))}
+.dv-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.dv-tiles .stat strong{font-size:30px;margin:6px 0 10px;letter-spacing:-.04em}
+.dv-sec{margin:28px 0 12px}.dv-sec h2{margin:0;font-size:15px}.dv-sec p{margin:3px 0 0;font-size:12px;color:var(--muted)}
+.dv-hint{margin:18px 2px 0;font-size:12.5px;color:var(--muted);text-align:center}
+.dv-h{margin:0 0 16px;font-size:16px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.dv-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.dv-cols{display:flex;flex-wrap:wrap;gap:22px}.dv-cols>div{flex:1 1 300px;min-width:0}
+.dv-task{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin-bottom:6px;background:var(--paper)}
+.dv-box{width:22px;height:22px;border-radius:6px;border:2px solid var(--ink);display:grid;place-items:center;font-size:14px;font-weight:800;flex:none;color:#fff}
+.dv-task.done .dv-box{background:var(--green);border-color:var(--green)}
+.dv-task.done .dv-tt{text-decoration:line-through;color:var(--muted)}
+.dv-note{font-size:12px;color:var(--muted);margin-top:2px;white-space:pre-wrap}
+.dv-gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.dv-gal a{display:block;aspect-ratio:4/3;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#e9ded4}
+.dv-gal img{width:100%;height:100%;object-fit:cover;display:block}
+.dv-fields{display:grid;gap:10px}
+.dv-fields div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:8px;font-size:13px}
+.dv-fields b{text-align:right}
+.dv-gate{max-width:420px;margin:60px auto 0;padding:28px;text-align:center;display:flex;flex-direction:column;gap:12px}
+.dv-gate input{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
+.dv-btn{border:0;background:#a85840;color:#fff;padding:12px;border-radius:10px;font-weight:700}
+.dv-err{display:none;color:#c0392b;font-size:12.5px}
+html[data-theme] .dv-badge{background:var(--ok-bg);color:var(--ok-fg)}
+html[data-theme] .dv-btn{background:var(--accent);color:var(--ink-inv)}
+html[data-theme] .dv-err{color:var(--no-fg)}
+html[data-theme] .dv-task{background:var(--bubble,var(--soft));border-color:var(--bubble-line,var(--line))}
+.dv-status{font-size:12px;color:var(--muted)}
+.dv-sr{position:absolute;left:-9999px}
+.dv-chk{border:0;background:transparent;padding:0;cursor:pointer}
+.dv-mini{display:flex;gap:4px;flex-wrap:wrap;align-items:flex-start}
+.dv-mini button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:7px;padding:5px 9px;font-size:11.5px;font-weight:600;cursor:pointer}
+.dv-mini button:hover{border-color:var(--accent)}
+.dv-gt{position:relative}
+.dv-gt a{display:block;aspect-ratio:4/3;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#e9ded4}
+.dv-gt img{width:100%;height:100%;object-fit:cover;display:block}
+.dv-x{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:11px;cursor:pointer}
+.dv-form{display:flex;flex-direction:column;gap:8px}
+.dv-form label{font-weight:700;font-size:13px}
+.dv-form input[type=text]{padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
+.dv-form .dv-chkl{display:flex;align-items:center;gap:8px;font-weight:500;margin:4px 0}
+.dv-add{display:flex;gap:8px;margin-top:10px}
+.dv-add input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
+.dv-gal{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:900px){.dv-banner{height:180px}.dv-bt h2{font-size:28px}.dv-info>div{border-right:0;border-bottom:1px solid var(--line)}}
 </style></head>
 <body>
 <div id="loadingOverlay">Загрузка данных из Google Таблицы...</div>
@@ -355,6 +420,13 @@ html[data-theme] .work-card a:hover,html[data-theme] .links a:hover{color:var(--
 
    <!-- Сезонка -->
    <button data-view="seasons"><span class="nav-text">Сезонка: костюмы-активистов</span></button>
+
+   <!-- В разработке -->
+   <button id="devMenuBtn" data-view="dev_over"><span class="nav-text">В разработке</span></button>
+   <div class="sub-nav" id="devSubNav">
+     <button data-view="dev_over"><span class="ico">▦</span><span class="nav-text">Обзор</span></button>
+     <button data-view="dev_admin"><span class="ico">✎</span><span class="nav-text">Управление</span></button>
+   </div>
    
  </nav>
  <div class="theme-pick"><small>Тема</small><div>
@@ -454,6 +526,10 @@ const WRITER_PURCHASES_GID = '2073433252';
 const WRITERS_URL = WRITERS_GID ? SHEET_BASE + WRITERS_GID : '';
 const WRITER_PURCHASES_URL = WRITER_PURCHASES_GID ? SHEET_BASE + WRITER_PURCHASES_GID : '';
 
+// ⚠️ В РАЗРАБОТКЕ: адрес веб-приложения Google Apps Script (Развернуть → Веб-приложение → скопировать URL, заканчивается на /exec).
+// Данные вкладки лежат в ПРИВАТНОЙ таблице и отдаются только через этот скрипт; пароль проверяется на сервере.
+const DEV_API_URL = 'https://script.google.com/macros/s/AKfycbwGgdVIQjFKKvfNcwEz2GIKHAH4PVz0Gi66ht7fcKObbFJmzzNgi8272T0UY1AIBj60/exec';
+
 // Расчёт баллов писателей: 1 балл за каждые 100 слов или 4 строки стиха.
 const WRITER_WORDS_PER_POINT = 100;
 const WRITER_LINES_PER_POINT = 4;
@@ -471,6 +547,8 @@ let animators=[], animatorEvents=[], currentAnimator=null;
 let animatorPurchases=[], manualNb=[];
 let designers=[], designerWorks=[], designerPurchases=[], currentDesigner=null;
 let writers=[], writerWorks=[], writerPurchases=[], currentWriter=null;
+let devPub=[], devAdm=[], devSel='', devPart='art', devPw='', devAuth=false, devLoading=false, devErr='';
+try { devPw = sessionStorage.getItem('devPw') || ''; devAuth = !!devPw; } catch (e) {}
 const SPEC_PAINTERS=document.getElementById('specFilter').innerHTML;
 const WRITER_CATS=['Работы'];
 const WRITER_REWARD_NAMES=['Личная ачивка','Упоминание в блоге','За проявление творческой жилки','Ачивка писателей','Плашка писателей','Отрядное оформление сокровищницы','Костюм писателей','Медаль мероприятия','Обмен на жетоны','Личный костюм (1 неделя)','Личный костюм (2 недели)','Оформление сокровищницы'];
@@ -1298,6 +1376,7 @@ function render(){
    return;
  }
  if (view === 'seasons') { renderSeasons(); return; }
+ if (view.startsWith('dev')) { renderDev(); return; }
  if (view.startsWith('writers')) { renderWriters(); return; }
  if (view.startsWith('designers')) { renderDesigners(); return; }
 
@@ -2609,6 +2688,7 @@ function setViewInner(v){
   const paintNav = document.getElementById('paintersSubNav');
   const designNav = document.getElementById('designersSubNav');
   const writeNav = document.getElementById('writersSubNav');
+  const devNav = document.getElementById('devSubNav');
   const menuBtns = document.querySelectorAll('.nav > button');
   const brandTitle = document.getElementById('brandTitle');
   
@@ -2617,11 +2697,13 @@ function setViewInner(v){
   paintNav.classList.remove('open');
   designNav.classList.remove('open');
   writeNav.classList.remove('open');
+  devNav.classList.remove('open');
   menuBtns.forEach(b => b.classList.remove('active'));
   animNav.querySelectorAll('button').forEach(b => b.classList.remove('active'));
   paintNav.querySelectorAll('button').forEach(b => b.classList.remove('active'));
   designNav.querySelectorAll('button').forEach(b => b.classList.remove('active'));
   writeNav.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+  devNav.querySelectorAll('button').forEach(b => b.classList.remove('active'));
 
   // Аниматоры
   if (v.startsWith('animators')) {
@@ -2759,6 +2841,17 @@ function setViewInner(v){
     }
 
     render();
+    return;
+  }
+
+  // В разработке
+  if (v === 'dev_over' || v === 'dev_admin') {
+    devNav.classList.add('open');
+    document.getElementById('devMenuBtn').classList.add('active');
+    devNav.querySelector(`[data-view="${v}"]`).classList.add('active');
+    brandTitle.textContent = 'В разработке';
+    $('workspace').style.display = 'none';
+    devLoad();
     return;
   }
 
@@ -3041,6 +3134,250 @@ function importManualNb(rows) {
   });
   warnUnmatched('НБ вручную', 'имена не найдены в указанной сфере (пустая «Сфера» = живописцы)', unknownNames);
   warnUnmatched('НБ вручную', 'сфера не распознана (нужно: Живописцы / Аниматоры / Оформители / Писатели)', unknownSpheres);
+}
+
+// ===================== В РАЗРАБОТКЕ =====================
+// Данные хранятся в ПРИВАТНОЙ таблице и отдаются через Google Apps Script (см. DEV_API_URL).
+// Посетителям скрипт отдаёт только проценты; задачи, заметки и картинки — только по паролю (проверка на сервере).
+const DEV_PARTS = [
+  { k: 'art', label: 'Художественная часть', color: '#c86f52' },
+  { k: 'wri', label: 'Писательская часть',   color: '#8a6bb0' },
+  { k: 'des', label: 'Оформительная часть',  color: '#5b7fa6' },
+  { k: 'org', label: 'Организаторство',      color: '#647b62' }
+];
+const devImg = (id, sz) => `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=${sz || 'w800'}`;
+let devStatusText = '', devNoteEdit = '', devUploadFor = '';
+
+function devStatus(msg, ms) {
+  devStatusText = msg;
+  const el = $('devStatus'); if (el) el.textContent = msg;
+  if (ms) setTimeout(() => { if (devStatusText === msg) devStatus(''); }, ms);
+}
+function devDropAuth() { devAuth = false; devPw = ''; devAdm = []; try { sessionStorage.removeItem('devPw'); } catch (e) {} }
+
+async function devPost(body) {
+  const r = await fetch(DEV_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ password: devPw }, body)) });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || 'Ошибка сервера');
+  return j;
+}
+async function devLoad() {
+  if (!DEV_API_URL) { render(); return; }
+  devLoading = true; devErr = ''; render();
+  try {
+    if (view === 'dev_admin' && devAuth) {
+      try { devAdm = (await devPost({ action: 'list' })).events; }
+      catch (e) { if (/пароль/i.test(e.message)) devDropAuth(); else throw e; }
+    }
+    if (view === 'dev_over') {
+      const j = await (await fetch(DEV_API_URL + '?action=overview')).json();
+      if (!j.ok) throw new Error(j.error || 'Ошибка сервера');
+      devPub = j.events;
+    }
+  } catch (e) { devErr = 'Не удалось загрузить данные: ' + e.message; }
+  devLoading = false; render();
+}
+async function devLogin() {
+  const pw = $('devPw').value, err = $('devPwErr');
+  err.style.display = 'none'; devPw = pw;
+  try {
+    await devPost({ action: 'login' });
+    devAuth = true; try { sessionStorage.setItem('devPw', pw); } catch (e) {}
+    devLoad();
+  } catch (e) { devPw = ''; err.textContent = e.message; err.style.display = 'block'; }
+}
+function devLogout() { devDropAuth(); setView('dev_over'); }
+
+// выполняет запись на сервер; после ответа перерисовывает страницу
+async function devDo(body, apply, revert) {
+  devStatus('Сохранение…');
+  try { const j = await devPost(body); if (apply) apply(j); devStatus('Сохранено ✓', 2500); }
+  catch (e) { if (revert) revert(); if (/пароль/i.test(e.message)) devDropAuth(); devStatus('Ошибка: ' + e.message, 7000); }
+  render();
+}
+const devCur = () => devAdm.find(e => e.id === devSel);
+const devTask = id => { const ev = devCur(); return ev && ev.tasks.find(t => t.id === id); };
+
+function devPick(id) { devSel = id; devNoteEdit = ''; render(); }
+function devPickPart(k) { devPart = k; devNoteEdit = ''; render(); }
+function devToggle(id) {
+  const t = devTask(id); if (!t) return;
+  const nv = !t.done; t.done = nv; render();
+  devDo({ action: 'toggle', taskId: id, done: nv }, null, () => { t.done = !nv; });
+}
+function devAddTask() {
+  const ev = devCur(), label = $('devNewTask').value.trim(); if (!ev || !label) return;
+  devDo({ action: 'addTask', eventId: ev.id, part: devPart, label }, j => { ev.tasks.push(j.task); });
+}
+function devDelTask(id) {
+  const ev = devCur(); if (!ev || !confirm('Удалить задачу вместе с её картинками?')) return;
+  devDo({ action: 'deleteTask', taskId: id }, () => { ev.tasks = ev.tasks.filter(t => t.id !== id); });
+}
+function devEditNote(id) { devNoteEdit = id; render(); const el = $('devNote'); if (el) el.focus(); }
+function devCancelNote() { devNoteEdit = ''; render(); }
+function devSaveNote(id) {
+  const t = devTask(id), v = $('devNote').value;
+  devDo({ action: 'setNote', taskId: id, note: v }, () => { t.note = v; devNoteEdit = ''; });
+}
+function devSaveEvent() {
+  const ev = devCur(); if (!ev) return;
+  const f = { name: $('dvName').value.trim(), type: $('dvType').value.trim(), org: $('dvOrg').value.trim(), dates: $('dvDates').value.trim() };
+  if (!f.name) { devStatus('Название не может быть пустым', 4000); return; }
+  devDo({ action: 'updateEvent', eventId: ev.id, fields: f }, () => Object.assign(ev, f));
+}
+function devSetActive(on) {
+  const ev = devCur(); if (!ev) return;
+  devDo({ action: 'updateEvent', eventId: ev.id, fields: { active: on } }, () => { ev.active = on; });
+}
+function devNewEvent() {
+  const name = (prompt('Название нового мероприятия:') || '').trim(); if (!name) return;
+  devDo({ action: 'createEvent', name }, j => { devAdm.push(j.event); devSel = j.event.id; });
+}
+function devClearBanner() {
+  const ev = devCur(); if (!ev || !confirm('Убрать баннер?')) return;
+  devDo({ action: 'clearBanner', eventId: ev.id }, () => { ev.banner = ''; });
+}
+function devRemoveImg(taskId, imgId) {
+  const t = devTask(taskId); if (!t || !confirm('Удалить картинку?')) return;
+  devDo({ action: 'removeImage', taskId, imgId }, () => { t.imgs = t.imgs.filter(x => x !== imgId); });
+}
+
+// картинки: уменьшаем в браузере и отправляем на сервер (JPEG, до 1400–1600 px)
+function devResize(file, max, q) {
+  return new Promise((res, rej) => {
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', q));
+    };
+    img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('не удалось прочитать картинку')); };
+    img.src = u;
+  });
+}
+function devPickImage(target) { devUploadFor = target; const f = $('devFile'); f.value = ''; f.click(); }
+async function devFileChosen(inp) {
+  const file = inp.files[0], ev = devCur(); if (!file || !ev) return;
+  const banner = devUploadFor === 'banner';
+  devStatus('Загрузка…');
+  try {
+    const dataUrl = await devResize(file, banner ? 1600 : 1400, 0.85);
+    const j = await devPost(banner ? { action: 'setBanner', eventId: ev.id, dataUrl } : { action: 'addImage', taskId: devUploadFor, dataUrl });
+    if (banner) ev.banner = j.id; else { const t = devTask(devUploadFor); if (t) t.imgs.push(j.id); }
+    devStatus('Загружено ✓', 2500);
+  } catch (e) { devStatus('Ошибка: ' + e.message, 7000); }
+  render();
+}
+
+function devStatsAdm(ev) {
+  let n = 0, t = 0;
+  const parts = DEV_PARTS.map(P => {
+    const tasks = ev.tasks.filter(x => x.part === P.k), d = tasks.filter(x => x.done).length;
+    n += d; t += tasks.length;
+    return { ...P, tasks, n: d, total: tasks.length, pct: tasks.length ? Math.round(d * 100 / tasks.length) : 0 };
+  });
+  return { parts, pct: t ? Math.round(n * 100 / t) : 0 };
+}
+
+function devBannerHTML(ev, h) {
+  const st = [];
+  if (ev.banner) st.push(`background-image:url('${esc(devImg(ev.banner, 'w1600'))}')`);
+  if (h) st.push(`height:${h}px`);
+  return `<div class="dv-banner" ${st.length ? `style="${st.join(';')}"` : ''}><div class="dv-scrim"></div><div class="dv-bt">${ev.type ? `<span class="dv-chip">${esc(ev.type)}</span>` : ''}<h2>${esc(ev.name)}</h2></div></div>`;
+}
+
+function devOverHTML(ev) {
+  return `<section class="dv-card">
+      ${devBannerHTML(ev)}
+      <div class="dv-info">
+        <div><div class="dv-k">Главный организатор</div><div class="dv-v">${esc(ev.org || '—')}</div></div>
+        <div><div class="dv-k">Даты проведения</div><div class="dv-v">${esc(ev.dates || '—')}</div></div>
+        <div><div class="dv-k">Общая готовность</div><div style="display:flex;align-items:center;gap:12px;margin-top:4px"><span class="dv-v" style="margin:0">${ev.pct}%</span><div class="dv-track" style="flex:1"><i style="width:${ev.pct}%"></i></div></div></div>
+      </div>
+    </section>
+    <div class="dv-sec"><h2>Ход разработки</h2><p>Общий процент по каждой части</p></div>
+    <div class="dv-tiles">${DEV_PARTS.map(P => { const p = ev.parts.find(x => x.k === P.k) || { pct: 0, total: 0 }; return `<div class="stat"><span>${esc(P.label)}</span><strong>${p.total ? p.pct + '%' : '—'}</strong><div class="dv-track"><i style="width:${p.pct}%;--c:${P.color}"></i></div></div>`; }).join('')}</div>
+    <p class="dv-hint">Подробности по задачам доступны команде мастерской — раздел «Управление».</p>`;
+}
+
+function devAdminHTML(ev) {
+  const st = devStatsAdm(ev);
+  const cur = st.parts.find(p => p.k === devPart) || st.parts[0];
+  const gal = [];
+  cur.tasks.forEach(t => t.imgs.forEach(id => gal.push(`<div class="dv-gt"><a href="${esc(devImg(id, 'w1600'))}" target="_blank" rel="noopener" title="${esc(t.label)}"><img src="${esc(devImg(id, 'w400'))}" alt="${esc(t.label)}" loading="lazy"></a><button class="dv-x" aria-label="Удалить картинку" onclick="devRemoveImg('${esc(t.id)}','${esc(id)}')">✕</button></div>`)));
+  const taskRow = t => `<div class="dv-task ${t.done ? 'done' : ''}">
+      <button class="dv-chk" aria-pressed="${t.done}" aria-label="${esc(t.label)}" onclick="devToggle('${esc(t.id)}')"><span class="dv-box">${t.done ? '✓' : ''}</span></button>
+      <div style="flex:1;min-width:0"><div class="dv-tt" style="font-weight:600">${esc(t.label)}</div>
+        ${devNoteEdit === t.id
+          ? `<textarea id="devNote" rows="3" style="width:100%;margin-top:6px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);box-sizing:border-box">${esc(t.note)}</textarea><div class="dv-mini" style="margin-top:6px"><button onclick="devSaveNote('${esc(t.id)}')">Сохранить</button><button onclick="devCancelNote()">Отмена</button></div>`
+          : (t.note ? `<div class="dv-note">${esc(t.note)}</div>` : '')}
+      </div>
+      <div class="dv-mini"><button onclick="devPickImage('${esc(t.id)}')" title="Добавить картинку">Картинка</button><button onclick="devEditNote('${esc(t.id)}')" title="Заметка">Заметка</button><button onclick="devDelTask('${esc(t.id)}')" aria-label="Удалить задачу">✕</button></div>
+    </div>`;
+  return `<section class="dv-card dv-pad">
+      <h2 class="dv-h">Мероприятие и баннер</h2>
+      <div class="dv-cols">
+        <div><div class="dv-card" style="margin:0 0 10px">${devBannerHTML(ev, 150)}</div>
+          <div class="dv-mini"><button onclick="devPickImage('banner')">${ev.banner ? 'Заменить баннер' : 'Загрузить баннер'}</button>${ev.banner ? '<button onclick="devClearBanner()">Убрать</button>' : ''}</div>
+          <p class="dv-note" style="margin-top:8px">Рекомендуемый размер 1200×300. Картинка уменьшится автоматически.</p></div>
+        <div class="dv-form">
+          <label for="dvName">Название</label><input id="dvName" type="text" value="${esc(ev.name)}">
+          <label for="dvType">Тип</label><input id="dvType" type="text" value="${esc(ev.type)}" placeholder="Например: Сезонные игры">
+          <label for="dvOrg">Главный организатор</label><input id="dvOrg" type="text" value="${esc(ev.org)}">
+          <label for="dvDates">Даты</label><input id="dvDates" type="text" value="${esc(ev.dates)}" placeholder="20.12 – 07.01">
+          <label class="dv-chkl"><input type="checkbox" ${ev.active ? 'checked' : ''} onchange="devSetActive(this.checked)"> Показывать посетителям на обзоре</label>
+          <button class="dv-btn" style="align-self:flex-start;padding:11px 18px" onclick="devSaveEvent()">Сохранить</button>
+        </div>
+      </div>
+    </section>
+    <section class="dv-card dv-pad">
+      <h2 class="dv-h">Задачи и материалы · общая готовность ${st.pct}%</h2>
+      <div class="dv-tabs">${st.parts.map(p => `<button class="s-tab ${p.k === cur.k ? 'active' : ''}" onclick="devPickPart('${p.k}')">${esc(p.label)} · ${p.total ? p.pct + '%' : '—'}</button>`).join('')}</div>
+      <div class="dv-cols">
+        <div>
+          <div class="dv-k" style="margin-bottom:8px">Задачи · ${cur.n} из ${cur.total}</div>
+          ${cur.tasks.length ? cur.tasks.map(taskRow).join('') : '<div class="empty">В этой части пока нет задач</div>'}
+          <div class="dv-add"><label for="devNewTask" class="dv-sr">Новая задача</label><input id="devNewTask" type="text" placeholder="Новая задача…" onkeydown="if(event.key==='Enter')devAddTask()"><button class="btn" onclick="devAddTask()">Добавить</button></div>
+        </div>
+        <div>
+          <div class="dv-k" style="margin-bottom:8px">Материалы части</div>
+          ${gal.length ? `<div class="dv-gal">${gal.join('')}</div>` : '<div class="empty">Картинок пока нет. Нажмите «Картинка» у нужной задачи.</div>'}
+        </div>
+      </div>
+    </section>
+    <input type="file" id="devFile" accept="image/*" hidden onchange="devFileChosen(this)">`;
+}
+
+function renderDev() {
+  $('workspace').style.display = 'none';
+  const adm = view === 'dev_admin';
+  const head = `<div class="dv-top"><div><div class="eyebrow">${adm ? 'Панель координатора' : 'Планы мастерской'}</div><h1>${adm ? 'Управление: в разработке' : 'В разработке'}</h1></div>
+    <div class="dv-actions"><span class="dv-status" id="devStatus" role="status">${esc(devStatusText)}</span>${adm && devAuth ? '<span class="dv-badge">Режим администратора</span><button class="btn" onclick="devLogout()">Выйти</button>' : ''}<button class="btn" onclick="devLoad()">↻ Обновить</button></div></div>`;
+  let body = '';
+  if (!DEV_API_URL) body = '<div class="empty-state"><b>Вкладка не подключена</b>В коде не указан DEV_API_URL — адрес веб-приложения Google Apps Script.</div>';
+  else if (devLoading) body = '<div class="empty-state"><b>Загрузка…</b>Запрашиваем данные у сервера.</div>';
+  else if (devErr) body = `<div class="empty-state"><b>Ошибка</b>${esc(devErr)}</div>`;
+  else if (adm && !devAuth) body = `<section class="dv-card dv-gate"><h2 style="margin:0;font-size:19px;border:0;padding:0">Доступ для команды</h2><p style="margin:0;font-size:13px;color:var(--muted)">Введите пароль, чтобы видеть задачи и менять материалы.</p>
+      <label for="devPw" style="font-weight:700;font-size:13px;text-align:left">Пароль</label>
+      <input id="devPw" type="password" placeholder="Введите пароль" onkeydown="if(event.key==='Enter')devLogin()">
+      <div class="dv-err" id="devPwErr" role="alert"></div>
+      <button class="dv-btn" onclick="devLogin()">Войти</button></section>`;
+  else if (adm) {
+    if (!devAdm.length) body = '<div class="empty-state"><b>Мероприятий пока нет</b><button class="btn" style="margin-top:12px" onclick="devNewEvent()">+ Новое мероприятие</button></div>';
+    else {
+      if (!devAdm.some(e => e.id === devSel)) devSel = devAdm[0].id;
+      const tabs = `<div class="dv-tabs">${devAdm.map(e => `<button class="s-tab ${e.id === devSel ? 'active' : ''}" onclick="devPick('${esc(e.id)}')">${esc(e.name)}${e.active ? '' : ' · скрыто'}</button>`).join('')}<button class="btn" onclick="devNewEvent()">+ Новое мероприятие</button></div>`;
+      body = tabs + devAdminHTML(devCur());
+    }
+  } else {
+    if (!devPub.length) body = '<div class="empty-state"><b>Сейчас ничего не разрабатывается</b>Загляните позже.</div>';
+    else {
+      if (!devPub.some(e => e.id === devSel)) devSel = devPub[0].id;
+      const tabs = devPub.length > 1 ? `<div class="dv-tabs">${devPub.map(e => `<button class="s-tab ${e.id === devSel ? 'active' : ''}" onclick="devPick('${esc(e.id)}')">${esc(e.name)}</button>`).join('')}</div>` : '';
+      body = tabs + devOverHTML(devPub.find(e => e.id === devSel));
+    }
+  }
+  $('content').innerHTML = `<div class="dv-wrap">${head}${body}</div>`;
 }
 
 $('search').oninput=render;
