@@ -367,6 +367,18 @@ html[data-theme] .dv-task{background:var(--bubble,var(--soft));border-color:var(
 .dv-thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .dv-thumbs .dv-gt{width:104px}
 .dv-task{flex-wrap:wrap}
+.bt-wrap{max-width:1180px;margin:0 auto;padding:8px 4px 40px}
+.bt-lead{color:var(--muted);font-size:14px;margin:0 0 14px;max-width:760px}
+.bt-opts{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font-size:13px;margin-bottom:14px}
+.bt-opts label{display:flex;gap:6px;align-items:center}.bt-grow{flex:1;min-width:240px}.bt-grow input{flex:1;min-width:0}
+.bt-opts input[type=text],.bt-opts input:not([type]),.bt-opts select,.bt-h select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card,transparent);color:inherit;font:inherit}
+.bt-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.bt-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;font-size:14px}.bt-h small{color:var(--muted);font-weight:400;margin-left:6px}
+.bt-col textarea{width:100%;height:440px;box-sizing:border-box;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card,transparent);color:inherit;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+.bt-warn{margin-top:12px;display:grid;gap:6px}
+.bt-w{padding:8px 12px;border-radius:10px;font-size:13px;border:1px solid var(--line)}.bt-w.warn{border-color:#d9a441;background:rgba(217,164,65,.12)}.bt-w.ok{border-color:#5aa469;background:rgba(90,164,105,.12)}
+.bt-help{margin-top:16px;font-size:13px;border:1px solid var(--line);border-radius:12px;padding:10px 14px}.bt-help summary{cursor:pointer;font-weight:700}.bt-help li{margin:6px 0}.bt-help code{background:rgba(127,127,127,.18);padding:1px 5px;border-radius:5px}
+@media (max-width:900px){.bt-cols{grid-template-columns:1fr}.bt-col textarea{height:300px}}
 @media (max-width:900px){.dv-banner{height:180px}.dv-bt h2{font-size:28px}.dv-info>div{border-right:0;border-bottom:1px solid var(--line)}}
 </style></head>
 <body>
@@ -435,6 +447,9 @@ html[data-theme] .dv-task{background:var(--bubble,var(--soft));border-color:var(
      <button data-view="dev_over"><span class="ico">▦</span><span class="nav-text">Обзор</span></button>
      <button data-view="dev_admin"><span class="ico">✎</span><span class="nav-text">Управление</span></button>
    </div>
+
+   <!-- Авто-Ботовка (видна только администратору) -->
+   <button id="botMenuBtn" data-view="bot_conv" style="display:none"><span class="nav-text">Авто-Ботовка</span></button>
    
  </nav>
  <div class="theme-pick"><small>Тема</small><div>
@@ -1384,6 +1399,7 @@ function render(){
    return;
  }
  if (view === 'seasons') { renderSeasons(); return; }
+ if (view === 'bot_conv') { renderBot(); return; }
  if (view.startsWith('dev')) { renderDev(); return; }
  if (view.startsWith('writers')) { renderWriters(); return; }
  if (view.startsWith('designers')) { renderDesigners(); return; }
@@ -2683,6 +2699,7 @@ function renderSeasons() {
 
 // Исправление 5: исправлена логика открытия подменю в сайдбаре
 function setViewInner(v){
+  if (v === 'bot_conv' && !devAuth) v = 'dev_admin';
   if (v === 'designers') v = 'designers_artists';
   if (v === 'writers') v = 'writers_artists';
   view = v;
@@ -2849,6 +2866,15 @@ function setViewInner(v){
     }
 
     render();
+    return;
+  }
+
+  // Авто-Ботовка
+  if (v === 'bot_conv') {
+    document.getElementById('botMenuBtn').classList.add('active');
+    brandTitle.textContent = 'Авто-Ботовка';
+    $('workspace').style.display = 'none';
+    renderBot();
     return;
   }
 
@@ -3163,7 +3189,7 @@ function devStatus(msg, ms) {
   const el = $('devStatus'); if (el) el.textContent = msg;
   if (ms) setTimeout(() => { if (devStatusText === msg) devStatus(''); }, ms);
 }
-function devDropAuth() { devAuth = false; devPw = ''; devAdm = []; try { sessionStorage.removeItem('devPw'); } catch (e) {} }
+function devDropAuth() { devAuth = false; devPw = ''; devAdm = []; try { sessionStorage.removeItem('devPw'); } catch (e) {} devSyncNav(); }
 
 async function devPost(body) {
   const r = await fetch(DEV_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ password: devPw }, body)) });
@@ -3193,6 +3219,7 @@ async function devLogin() {
   try {
     await devPost({ action: 'login' });
     devAuth = true; try { sessionStorage.setItem('devPw', pw); } catch (e) {}
+    devSyncNav();
     devLoad();
   } catch (e) { devPw = ''; err.textContent = e.message; err.style.display = 'block'; }
 }
@@ -3422,6 +3449,478 @@ function renderDev() {
   $('content').innerHTML = `<div class="dv-wrap">${head}${body}</div>`;
 }
 
+// ===================== АВТО-БОТОВКА =====================
+// Конвертер диалогов в формат «новодиалоговки»: сам нумерует группы и ответы, расставляет «На какую группу ведет ответ»,
+// условия, оформляет [ действия ], окончания (а|), закрывающую фразу. Всё считается в браузере, ничего не отправляется.
+const BT_PLAYER_RE = /^(игрок|ответ(?: игрока)?|гг|пц|player|выбор|вариант)\s*\d*$/i;
+const BT_LABEL = '[\\wа-яёА-ЯЁ-]+';
+const BT_NOT_VERBS = new Set(['стол', 'угол', 'орел', 'орёл', 'котел', 'котёл', 'ствол', 'посол', 'осел', 'осёл', 'козел', 'козёл', 'узел', 'вокзал', 'канал', 'металл', 'идеал', 'портал', 'финал', 'запал', 'провал', 'обвал', 'сигнал', 'журнал', 'материал', 'арсенал', 'вал', 'мал', 'зал', 'бал', 'шакал', 'кристалл', 'оскал', 'размер']);
+const BT_NOT_ADJ = new Set(['какой', 'такой', 'каждый', 'любой', 'другой', 'мой', 'твой', 'свой', 'который', 'второй', 'первый', 'третий', 'какой-то', 'сам', 'самый']);
+const BT_SHORT_ADJ = { 'рад': 'рад(а|)', 'готов': 'готов(а|)', 'прав': 'прав(а|)', 'занят': 'занят(а|)', 'виноват': 'виноват(а|)', 'жив': 'жив(а|)', 'сыт': 'сыт(а|)', 'горд': 'горд(а|)', 'уверен': 'уверен(а|)', 'обязан': 'обязан(а|)', 'согласен': 'согласн(а|ен)', 'должен': 'долж(на|ен)', 'голоден': 'голодн(а|ен)', 'болен': 'больн(а|ен)', 'один': 'один(а|)', 'счастлив': 'счастлив(а|)', 'здоров': 'здоров(а|)', 'свободен': 'свободн(а|ен)' };
+
+const BT_PARAMS = [
+  { re: /^(сон|сна)$/, label: 'Сон', unit: '%', g: 'm' },
+  { re: /^голод/, label: 'Голод', unit: '%', g: 'm' },
+  { re: /^жажд/, label: 'Жажда', unit: '%', g: 'f' },
+  { re: /^чистот/, label: 'Чистота', unit: '%', g: 'f' },
+  { re: /^нужд/, label: 'Нужда', unit: '%', g: 'f' },
+  { re: /^нюх/, label: 'Нюх', g: 'm' },
+  { re: /^плаван/, label: 'Плавание', g: 'n' },
+  { re: /^лазан/, label: 'Лазание', g: 'n' },
+  { re: /^копан/, label: 'Копание', g: 'n' },
+  { re: /^(бу|боев)/, label: 'БУ', g: 'm' },
+  { re: /^зоркост/, label: 'Зоркость', g: 'f' },
+  { re: /^(возраст|лун)/, label: 'Возраст в лунах', g: 'm' },
+  { re: /^(темн\w* балл|балл)/, label: 'Тёмные баллы', g: 'p' },
+  { re: /^рост/, label: 'Рост', unit: '%', g: 'm' },
+  { re: /^надутост/, label: 'Надутость', g: 'f' },
+  { re: /^(родн\w* племя|родное)/, label: 'Родное племя', g: 'n', str: 1 },
+  { re: /^племя/, label: 'Племя', g: 'n', str: 1 },
+  { re: /^должност/, label: 'Должность в племени', g: 'f', str: 1 },
+  { re: /^пол$/, label: 'Пол', g: 'm', str: 1 }
+];
+const BT_OPW = {
+  m: { eq: 'равен', ne: 'не равен', gt: 'больше', lt: 'меньше', ge: 'больше или равен', le: 'меньше или равен' },
+  f: { eq: 'равна', ne: 'не равна', gt: 'больше', lt: 'меньше', ge: 'больше или равна', le: 'меньше или равна' },
+  n: { eq: 'равно', ne: 'не равно', gt: 'больше', lt: 'меньше', ge: 'больше или равно', le: 'меньше или равно' },
+  p: { eq: 'равны', ne: 'не равны', gt: 'больше', lt: 'меньше', ge: 'больше или равны', le: 'меньше или равны' }
+};
+const BT_NEG = { eq: 'ne', ne: 'eq', gt: 'le', le: 'gt', lt: 'ge', ge: 'lt' };
+
+const btCap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+
+// ---------- условия ----------
+function btMinutes(n, unit) {
+  const u = String(unit || '');
+  const k = /^мин/.test(u) ? 1 : /^(час|ч$)/.test(u) ? 60 : /^(ден|дн|д$)/.test(u) ? 1440 : /^нед/.test(u) ? 10080 : 1;
+  return String(n * k);
+}
+function btCondObj(label, op, value, g) { return { label, op, value, g, text: `${label} : ${BT_OPW[g || 'm'][op]} : ${value}` }; }
+function btNegate(c) { return c.bad ? c : btCondObj(c.label, BT_NEG[c.op], c.value, c.g); }
+
+function btParseCond(str) {
+  const raw = String(str).trim();
+  if (!raw) return null;
+  const t = raw.toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ');
+  // «раз в неделю», «раз в 3 дня» → минут с последнего диалога ≥ N
+  let m = t.match(/^(?:не чаще чем\s+)?раз в\s*(\d+)?\s*(минут\w*|мин|час\w*|ч|ден\w*|дн\w*|недел\w*)$/);
+  if (m) return btCondObj('Минут с последнего диалога', 'ge', btMinutes(Number(m[1] || 1), m[2]), 'p');
+  const opRe = /(>=|≥|<=|≤|!=|≠|==|=|>|<|больше или равн\w*|меньше или равн\w*|не меньше(?: чем)?|не больше(?: чем)?|не равн\w*|больше(?: чем)?|меньше(?: чем)?|равн\w*|более|менее|выше|ниже|минимум|максимум|это)/;
+  let op = null, lhs = '', rhs = '';
+  m = opRe.exec(t);
+  if (m) {
+    const s = m[1];
+    op = /^(>=|≥)$|больше или|не меньше|минимум/.test(s) ? 'ge'
+      : /^(<=|≤)$|меньше или|не больше|максимум/.test(s) ? 'le'
+      : /^(!=|≠)$|^не равн/.test(s) ? 'ne'
+      : /^>$|^больше|^более|^выше/.test(s) ? 'gt'
+      : /^<$|^меньше|^менее|^ниже/.test(s) ? 'lt' : 'eq';
+    lhs = t.slice(0, m.index).trim();
+    rhs = raw.slice(m.index + s.length).trim();
+  } else if ((m = t.match(/^(.*?)\s+не\s+(.+)$/))) {
+    op = 'ne'; lhs = m[1].trim(); rhs = raw.slice(raw.toLowerCase().indexOf(' не ') + 4).trim();
+  } else if ((m = t.match(/^(должность|племя|родное племя|пол)\s+(.+)$/))) {
+    op = 'eq'; lhs = m[1]; rhs = raw.slice(raw.indexOf(' ') + 1).trim();
+    if (m[1] === 'родное племя') rhs = raw.split(/\s+/).slice(2).join(' ');
+  } else return null;
+  rhs = rhs.replace(/^["«„']|["»“']$/g, '').trim();
+  if (!lhs || !rhs) return null;
+  const numOf = x => { const mm = String(x).replace(',', '.').match(/-?\d+(?:\.\d+)?/); return mm ? mm[0] : null; };
+
+  if (/костюм/.test(lhs)) { const n = numOf(rhs); return n === null ? null : btCondObj('Кол-во надетых костюмов', op, n, 'm'); }
+  if (/групп/.test(lhs) && /бот/.test(lhs)) {
+    const id = numOf(lhs), n = numOf(rhs);
+    return id === null || n === null ? null : btCondObj(`№ группы у бота (ID: ${id})`, op, n, 'm');
+  }
+  if (/минут|^мин|последн|кд|таймер|прошло/.test(lhs)) {
+    const mm = rhs.toLowerCase().replace(/ё/g, 'е').match(/(\d+(?:[.,]\d+)?)\s*([а-я]*)/);
+    return mm ? btCondObj('Минут с последнего диалога', op, btMinutes(Number(mm[1].replace(',', '.')), mm[2]), 'p') : null;
+  }
+  if (/предмет|вещ|ветк|камн|кол-?во|количество|\bid\b|айди/.test(lhs)) {
+    const id = numOf(lhs.replace(/кол-?во/, '')), n = numOf(rhs);
+    return id === null || n === null ? null : btCondObj(`Кол-во предметов с ID ${id}`, op, n, 'm');
+  }
+  const key = lhs.replace(/\s+в\s+(племени|лунах)$/, '').replace(/^(мой|моя|моё|моя)\s+/, '').trim();
+  for (const P of BT_PARAMS) {
+    if (!P.re.test(key)) continue;
+    if (P.str) return btCondObj(P.label, op, rhs, P.g);
+    const n = numOf(rhs);
+    return n === null ? null : btCondObj(P.label, op, n + (P.unit || ''), P.g);
+  }
+  return null;
+}
+
+// ---------- разбор строк ----------
+function btLex(src) {
+  const out = [];
+  src.split(/\r?\n/).forEach((raw, i) => {
+    if (!raw.trim() || /^\s*\/\//.test(raw)) return;
+    out.push({ ln: i + 1, indent: raw.match(/^[ \t]*/)[0].replace(/\t/g, '  ').length, raw: raw.trim() });
+  });
+  return out;
+}
+
+function btClassify(it, C) {
+  let s = it.raw, marker = false, label = '';
+  let m = s.match(new RegExp('^#(' + BT_LABEL + ')\\s*(.*)$'));
+  if (m) { label = m[1]; s = m[2]; if (!s) return { kind: 'label', label, indent: it.indent, ln: it.ln }; }
+  m = s.match(/^(?:[-•>]|\d+[.)])\s+(.*)$/);
+  if (m) { marker = true; s = m[1]; }
+  m = s.match(new RegExp('^(?:->|→|к|перейти к|вернуться к|вернись к)\\s*#(' + BT_LABEL + ')\\s*$', 'i'));
+  if (m) return { kind: 'goto', to: m[1], indent: it.indent, ln: it.ln };
+  if (/^(конец|\/конец|диалог закрывается|end)$/i.test(s)) return { kind: 'end', indent: it.indent, ln: it.ln };
+  m = s.match(/^(условие|если)\s*:\s*(.*)$/i);
+  if (m) return { kind: 'cond', text: m[2], indent: it.indent, ln: it.ln };
+  if (/^иначе\s*:?\s*$/i.test(s)) return { kind: 'cond', isElse: true, text: '', indent: it.indent, ln: it.ln };
+
+  const tags = { conds: [], isElse: false, hist: '', goto: '' };
+  s = s.replace(/\{([^{}]*)\}/g, (all, inner) => {
+    const t = inner.trim(); let mm;
+    if (/^(имя|логин|login)$/i.test(t)) return '%login%';
+    if (/^(id|айди)$/i.test(t)) return '%id%';
+    if (/^(должность|position)$/i.test(t)) return '%position%';
+    if (/^иначе$/i.test(t)) { tags.isElse = true; return ''; }
+    if ((mm = t.match(/^если\s+(.*)$/i))) { tags.conds.push(mm[1]); return ''; }
+    if ((mm = t.match(/^история\s*:\s*(.*)$/i))) { tags.hist = mm[1]; return ''; }
+    if ((mm = t.match(new RegExp('^(?:->|→|к)\\s*#(' + BT_LABEL + ')$', 'i')))) { tags.goto = mm[1]; return ''; }
+    C.warn.push(['warn', `Строка ${it.ln}: непонятная вставка {${t}} — оставил как есть`]);
+    return all;
+  });
+  s = s.replace(new RegExp('\\s*(?:->|→)\\s*#(' + BT_LABEL + ')\\s*$'), (all, l) => { tags.goto = l; return ''; }).trim();
+
+  let kind = 'unk', speaker = '';
+  m = s.match(/^([A-Za-zА-Яа-яЁё][^:：\[\]*(){}\d]{0,38}?)\s*[:：]\s*(.*)$/);
+  if (m) {
+    if (BT_PLAYER_RE.test(m[1].trim())) { kind = 'player'; s = m[2]; }
+    else if (!marker) { kind = 'bot'; speaker = m[1].trim(); s = m[2]; }
+  }
+  if (marker) kind = 'player';
+  return { kind, speaker, text: s.trim(), tags, label, indent: it.indent, ln: it.ln };
+}
+
+function btTree(nodes) {
+  const root = { children: [], indent: -1 }, st = [root];
+  nodes.forEach(n => {
+    n.children = [];
+    while (st.length > 1 && st[st.length - 1].indent >= n.indent) st.pop();
+    st[st.length - 1].children.push(n);
+    st.push(n);
+  });
+  return root.children;
+}
+
+function btApplyCond(a, text, isElse, C, ln) {
+  if (isElse) a.isElse = true;
+  String(text || '').split(/\s+и\s+|;/).forEach(part => {
+    if (!part.trim()) return;
+    const c = btParseCond(part);
+    if (c) a.conds.push(c);
+    else { C.warn.push(['warn', `Строка ${ln}: не понял условие «${part.trim()}» — поставил пометку, поправьте вручную`]); a.conds.push({ text: `[НЕ РАСПОЗНАНО: ${part.trim()}]`, bad: true }); }
+  });
+}
+
+function btMakeAnswer(n, C) {
+  const a = { text: n.text, conds: [], isElse: false, hist: n.tags.hist, gotoLabel: n.tags.goto, end: false, to: null, ln: n.ln };
+  n.tags.conds.forEach(t => btApplyCond(a, t, false, C, n.ln));
+  if (n.tags.isElse) a.isElse = true;
+  if (!a.text) { a.text = '…'; C.warn.push(['warn', `Строка ${n.ln}: пустой ответ игрока — поставил «…»`]); }
+  return a;
+}
+
+function btModify(a, n, C) {
+  if (n.kind === 'cond') btApplyCond(a, n.text, n.isElse, C, n.ln);
+  else if (n.kind === 'goto') a.gotoLabel = n.to;
+  else if (n.kind === 'end') a.end = true;
+}
+
+function btFlatBots(nodes, out) {
+  nodes.forEach(n => { if (n.kind === 'bot') { out.push(n); btFlatBots(n.children.filter(c => c.kind === 'bot'), out); } });
+  return out;
+}
+
+function btSeq(nodes, incoming, C) {
+  let pending = incoming.slice(), i = 0;
+  const MOD = ['cond', 'goto', 'end'];
+  while (i < nodes.length) {
+    const n = nodes[i];
+    if (n.kind === 'label') { C.nextLabel = n.label; i++; continue; }
+    if (n.kind !== 'bot') {
+      if (n.kind === 'player') C.warn.push(['warn', `Строка ${n.ln}: ответ игрока без реплики бота перед ним — пропущен`]);
+      i++; continue;
+    }
+    const run = [];
+    while (i < nodes.length && (nodes[i].kind === 'bot' || nodes[i].kind === 'label')) {
+      if (nodes[i].kind === 'label') C.nextLabel = nodes[i].label; else run.push(nodes[i]);
+      i++;
+    }
+    const lines = btFlatBots(run, []);
+    lines.forEach(l => { if (l.speaker) C.speakers.add(l.speaker); });
+    const gs = [];
+    const mk = (ls, label) => {
+      const g = { num: C.groups.length + 1, lines: ls, answers: [], label };
+      C.groups.push(g); gs.push(g);
+      if (label) { if (C.labels[label]) C.warn.push(['warn', `Метка #${label} повторяется`]); C.labels[label] = g; }
+      return g;
+    };
+    const lab0 = lines.map(l => l.label).find(Boolean) || C.nextLabel; C.nextLabel = '';
+    if (C.opts.split && lines.length > 1) {
+      lines.forEach((l, k) => mk([l], k === 0 ? lab0 : l.label));
+      for (let k = 0; k < gs.length - 1; k++) gs[k].answers.push({ text: 'Продолжай…', conds: [], to: gs[k + 1], isElse: false, auto: true });
+    } else mk(lines, lab0);
+    pending.forEach(a => { a.to = gs[0]; });
+    const last = gs[gs.length - 1];
+
+    const ansNodes = [];
+    run.forEach(r => r.children.forEach(c => { if (c.kind !== 'bot') ansNodes.push(c); }));
+    while (i < nodes.length && (nodes[i].kind === 'player' || MOD.includes(nodes[i].kind))) { ansNodes.push(nodes[i]); i++; }
+
+    const pairs = [];
+    ansNodes.forEach(an => {
+      if (an.kind === 'player') { const a = btMakeAnswer(an, C); pairs.push({ a, an }); last.answers.push(a); }
+      else if (pairs.length) btModify(pairs[pairs.length - 1].a, an, C);
+      else if (an.kind === 'cond') C.warn.push(['warn', `Строка ${an.ln}: условие без ответа игрока — пропущено`]);
+      else {
+        const a = { text: 'Продолжай…', conds: [], isElse: false, auto: true, ln: an.ln };
+        btModify(a, an, C); last.answers.push(a); pairs.push({ a, an: { children: [], ln: an.ln } });
+      }
+    });
+    // «иначе» = отрицание условий предыдущих ответов
+    last.answers.forEach((a, k) => {
+      if (!a.isElse) return;
+      const prev = last.answers.slice(0, k).filter(x => x.conds.length);
+      if (!prev.length || prev.some(x => x.conds.length !== 1 || x.conds[0].bad)) {
+        C.warn.push(['warn', `Строка ${a.ln}: «иначе» работает, если у предыдущих ответов ровно одно условие — прописал без условия, проверьте`]);
+        return;
+      }
+      prev.forEach(x => a.conds.push(btNegate(x.conds[0])));
+    });
+    const dangling = [];
+    pairs.forEach(({ a, an }) => {
+      let ci = 0;
+      while (ci < an.children.length && MOD.includes(an.children[ci].kind)) btModify(a, an.children[ci++], C);
+      const kids = an.children.slice(ci);
+      if (a.gotoLabel || a.end) { if (kids.length) C.warn.push(['warn', `Строка ${an.ln}: после перехода/конца вложенный текст игнорируется`]); }
+      else if (kids.length) btSeq(kids, [a], C).forEach(x => dangling.push(x));
+      else dangling.push(a);
+    });
+    pending = dangling;
+  }
+  return pending;
+}
+
+// ---------- оформление текста ----------
+function btPastVerb(w, lw) {
+  if (BT_NOT_VERBS.has(lw)) return null;
+  if (lw === 'был') return w + '(а|)';
+  let m;
+  if (/лся$/.test(lw)) return w.slice(0, -2) + '(ась|ся)';
+  if (/шёл$/.test(lw)) return w.slice(0, -2) + '(ла|ёл)';
+  if (/шел$/.test(lw)) return w.slice(0, -2) + '(ла|ел)';
+  if ((m = lw.match(/(нёс|вёз)$/))) return w.slice(0, -2) + (m[1] === 'нёс' ? 'ес' : 'ез') + '(ла|' + w.slice(-2) + ')';
+  if (/(нес|вез)$/.test(lw)) return w + '(ла|)';
+  if (/мог$/.test(lw) && lw.length <= 7) return w + '(ла|)';
+  if (/[аеёиоуыэюя]л$/.test(lw) && lw.length >= 4) return w + '(а|)';
+  return null;
+}
+function btAdj(w, lw) {
+  if (BT_NOT_ADJ.has(lw)) return null;
+  if (BT_SHORT_ADJ[lw]) return w.charAt(0) === w.charAt(0).toUpperCase() && w.charAt(0) !== lw.charAt(0) ? btCap(BT_SHORT_ADJ[lw]) : BT_SHORT_ADJ[lw];
+  let m;
+  if ((m = lw.match(/^([а-яё]{2,})(ый|ой)$/))) return w.slice(0, -2) + '(ая|' + m[2] + ')';
+  if ((m = lw.match(/^([а-яё]{2,})ий$/))) return w.slice(0, -2) + '(' + (/[кгхжшщч]$/.test(m[1]) ? 'ая' : 'яя') + '|ий)';
+  return null;
+}
+function btGenderSegment(seg, role, C) {
+  const re = /[А-Яа-яЁё]+/g, ws = [];
+  let m;
+  while ((m = re.exec(seg))) ws.push({ w: m[0], l: m[0].toLowerCase(), i: m.index, e: m.index + m[0].length });
+  const self = role === 'player' ? 'я' : 'ты';
+  let out = '', pos = 0;
+  ws.forEach((x, k) => {
+    if (seg.charAt(x.e) === '(') return;
+    const prev = ws.slice(Math.max(0, k - 3), k).map(p => p.l);
+    const near = prev.includes(self);
+    let rep = near ? btAdj(x.w, x.l) : null;
+    if (!rep) {
+      const li = prev.lastIndexOf('я'), lt = prev.lastIndexOf(self);
+      const ok = role === 'player' ? !prev.slice(-2).some(p => /^(он|она|оно|они|кто|все|никто)$/.test(p)) : (near && lt > li);
+      if (ok) rep = btPastVerb(x.w, x.l);
+    }
+    if (rep && rep !== x.w) { out += seg.slice(pos, x.i) + rep; pos = x.e; C.genderLog.push(`${x.w} → ${rep}`); }
+  });
+  return out + seg.slice(pos);
+}
+function btNorm(text, role, C) {
+  let s = String(text || '').replace(/\s+/g, ' ').trim();
+  s = s.replace(/\*([^*\n]+)\*/g, (a, x) => `[${x}]`);
+  const w = s.match(/^\(([^()]*)\)$/); if (w) s = `[${w[1]}]`;
+  s = s.replace(/\[(?!\/?[ib]\])\s*([^\]]*?)\s*\]/gi, (a, inner) => {
+    if (!inner) return '';
+    const fixed = btCap(inner).replace(/(^|[^а-яёА-ЯЁ])(вы|вас|вам|вами|ваш(?:е|а|и|у|им|его|ей|ем|ими)?)(?![а-яёА-ЯЁ])/gi, (x, p, y) => p + btCap(y));
+    return `[ ${fixed} ]`;
+  });
+  if (C.opts.gender) {
+    const parts = s.split(/(\[[^\]]*\])/);
+    s = parts.map(p => /^\[.*\]$/.test(p) && !/^\[\/?[ib]\]$/i.test(p) ? p : btGenderSegment(p, role, C)).join('');
+  }
+  ['i', 'b'].forEach(t => {
+    const open = (s.match(new RegExp('\\[' + t + '\\]', 'gi')) || []).length, close = (s.match(new RegExp('\\[/' + t + '\\]', 'gi')) || []).length;
+    if (open > close) { s += `[/${t}]`.repeat(open - close); C.warn.push(['info', `Тег [${t}] не был закрыт — закрыл в конце`]); }
+  });
+  return s;
+}
+
+// ---------- главная функция ----------
+function btConvert(src, opts) {
+  const C = { groups: [], labels: {}, warn: [], opts, nextLabel: '', speakers: new Set(), genderLog: [] };
+  const items = btLex(src || '');
+  if (!items.length) return { out: '', warn: [] };
+  const nodes = items.map(it => btClassify(it, C));
+  if (!nodes.some(n => n.kind === 'bot' || n.kind === 'player')) {
+    let turn = 'bot';
+    nodes.forEach(n => { if (n.kind === 'unk') { n.kind = turn; if (turn === 'player') n.tags = n.tags; turn = turn === 'bot' ? 'player' : 'bot'; } });
+    C.warn.push(['info', 'Роли не указаны — считаю, что реплики идут по очереди: бот, игрок, бот, игрок…']);
+  } else nodes.forEach(n => { if (n.kind === 'unk') n.kind = 'bot'; });
+  const tree = btTree(nodes);
+  const first = tree.find(n => n.kind !== 'label');
+  if (first && first.kind !== 'bot') C.warn.push(['warn', 'Диалог должен начинаться со слов бота — игрок начинать не может']);
+  const top = btSeq(tree, [], C);
+  top.forEach(a => { a.toClose = true; });
+
+  let needClose = top.length > 0;
+  C.groups.forEach(g => g.answers.forEach(a => { if (a.end) { a.toClose = true; needClose = true; } }));
+  if (needClose) {
+    const text = (opts.closing || '').trim() || '[ ТУТ ЗАВЕРШАЮЩАЯ ФРАЗА ]';
+    if (!(opts.closing || '').trim()) C.warn.push(['warn', 'Не задана завершающая фраза (она показывается при повторном разговоре). Впишите её в поле выше или в конец диалога — сейчас стоит заглушка.']);
+    const g = { num: C.groups.length + 1, lines: [{ speaker: '', text }], answers: [], label: '' };
+    C.groups.push(g);
+    C.groups.forEach(x => x.answers.forEach(a => { if (a.toClose) a.to = g; }));
+  } else if (!C.groups.some(g => !g.answers.length && /\[ .* \]/.test(g.lines.map(l => l.text).join(' ')) || (!g.answers.length && /^\[.*\]$/.test(g.lines.map(l => l.text).join(' ').trim())))) {
+    C.warn.push(['warn', 'Нет завершающей фразы: последняя реплика бота должна быть действием в [ скобках ], например [ Старейшина остался сидеть на месте ].']);
+  }
+  C.groups.forEach(g => g.answers.forEach(a => {
+    if (a.gotoLabel) {
+      const t = C.labels[a.gotoLabel];
+      if (t) a.to = t; else C.warn.push(['warn', `Переход на #${a.gotoLabel}: такой метки нет`]);
+    }
+    if (!a.to) { C.warn.push(['warn', `Ответ «${a.text}» никуда не ведёт`]); }
+  }));
+  if (C.speakers.size > 1) C.warn.push(['info', `В диалоге несколько ботов (${[...C.speakers].join(', ')}). Боты могут говорить друг с другом, но это нужно согласовать заранее.`]);
+
+  // ---------- вывод ----------
+  const out = [];
+  C.groups.forEach(g => {
+    const text = btNorm(g.lines.map(l => l.text).join(' '), 'bot', C);
+    if (text.length > 300) C.warn.push(['warn', `Группа ${g.num}: реплика бота длинная (${text.length} знаков) — между фразами бота лучше давать игроку отвечать. Включите «Разбивать монологи» или сократите.`]);
+    const who = opts.name === 'name' && g.lines[0].speaker ? `Бот-${g.lines[0].speaker}` : 'Бот';
+    out.push(`Группа ${g.num}`, `${who}: ${text}`);
+    const multi = g.answers.length > 1;
+    g.answers.forEach((a, k) => {
+      out.push(`Ответ игрока${multi ? ' ' + (k + 1) : ''}: ${btNorm(a.text, 'player', C)}`);
+      out.push(`На какую группу ведет ответ: ${a.to ? a.to.num : '?'}`);
+      if (a.hist) out.push(`Строчка в истории: ${btNorm(a.hist, 'bot', C)}`);
+    });
+    // условия: одинаковые условия объединяем в один блок
+    const byCond = new Map();
+    g.answers.forEach((a, k) => a.conds.forEach(c => { if (!byCond.has(c.text)) byCond.set(c.text, []); byCond.get(c.text).push(k + 1); }));
+    let n = 0;
+    byCond.forEach((nums, text) => {
+      n++;
+      out.push(`Условие ${n}:`);
+      out.push(`Номера ответов, для которых надо проверять условие (если не для всех):${nums.length === g.answers.length ? '' : ' ' + nums.join(', ')}`);
+      out.push(text);
+    });
+    if (!g.answers.length) out.push('диалог закрывается');
+    out.push('');
+  });
+  if (C.genderLog.length) {
+    const uniq = [...new Set(C.genderLog)];
+    C.warn.push(['info', `Окончания проставлены автоматически (проверьте): ${uniq.slice(0, 12).join('; ')}${uniq.length > 12 ? ' и ещё ' + (uniq.length - 12) : ''}`]);
+  }
+  return { out: out.join('\n').trim(), warn: C.warn };
+}
+
+const BT_EX = {
+  loop: `#старт
+Старейшина: Ну что, ты вернулся? Я принёс тебе еды.
+- Да, я пришёл помочь
+  Старейшина: Отлично.
+- Я сделал всё
+  Старейшина: Хорошо.
+  → #старт
+- Уйти {если должность = котёнок}
+- Уйти иначе {иначе}`,
+  cond: `Старейшина: Привет, {имя}.
+Игрок: Я рад тебя видеть {если пол = кот}
+Игрок: Я готов {иначе}
+Старейшина: Тогда идём.
+Игрок: Хорошо
+Старейшина: *Старейшина кивает*`,
+  lin: `Старейшина: Здравствуй, путник.
+Игрок: Здравствуй. Где я?
+Старейшина: Ты в лагере. Я сразу понял, что ты пришёл издалека.
+Игрок: Спасибо, что принял
+Старейшина: [Старейшина возвращается к делам]`
+};
+let btTimer = null;
+function btRun() {
+  const src = $('btSrc').value;
+  try { localStorage.setItem('btSrc', src); localStorage.setItem('btOpts', JSON.stringify({ g: $('btGender').checked, s: $('btSplit').checked, n: $('btName').value, c: $('btClose').value })); } catch (e) {}
+  let r;
+  try { r = btConvert(src, { gender: $('btGender').checked, split: $('btSplit').checked, name: $('btName').value, closing: $('btClose').value }); }
+  catch (e) { r = { out: '', warn: [['warn', 'Не удалось разобрать текст: ' + e.message]] }; }
+  $('btOut').value = r.out;
+  $('btWarn').innerHTML = r.warn.map(w => `<div class="bt-w ${w[0]}">${w[0] === 'warn' ? '⚠' : 'ℹ'} ${esc(w[1])}</div>`).join('') || (r.out ? '<div class="bt-w ok">✓ Замечаний нет</div>' : '');
+  $('btCount').textContent = r.out ? (r.out.match(/^Группа \d+/gm) || []).length + ' гр.' : '';
+}
+function btCopy() {
+  const t = $('btOut'); if (!t.value) return;
+  const done = () => { $('btCopyBtn').textContent = 'Скопировано ✓'; setTimeout(() => { $('btCopyBtn').textContent = 'Копировать'; }, 1500); };
+  if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(done, () => { t.select(); document.execCommand('copy'); done(); });
+  else { t.select(); document.execCommand('copy'); done(); }
+}
+function btExample(k) { if (!k) return; $('btSrc').value = BT_EX[k]; btRun(); }
+function btClear() { $('btSrc').value = ''; btRun(); }
+function renderBot() {
+  $('workspace').style.display = 'none';
+  if (!$('btSrc')) {
+    $('content').innerHTML = `<div class="bt-wrap">
+  <div class="dv-top"><div><div class="eyebrow">Только для администратора</div><h1>Авто-Ботовка</h1></div></div>
+  <p class="bt-lead">Вставьте диалог в любом из описанных ниже видов — справа сразу появится готовый текст в формате новодиалоговки: группы, номера ответов, «На какую группу ведет ответ», условия, [ действия ] и окончания.</p>
+  <div class="bt-opts">
+    <label><input type="checkbox" id="btGender" checked oninput="btRun()"> Ставить окончания (а|)</label>
+    <label><input type="checkbox" id="btSplit" oninput="btRun()"> Разбивать монологи на группы</label>
+    <label>Бот подписан: <select id="btName" onchange="btRun()"><option value="bot">«Бот»</option><option value="name">«Бот-Имя»</option></select></label>
+    <label class="bt-grow">Завершающая фраза: <input id="btClose" placeholder="[ Старейшина молча сидит ]" oninput="btRun()"></label>
+  </div>
+  <div class="bt-cols">
+    <div class="bt-col"><div class="bt-h"><b>Ваш диалог</b><span><select onchange="btExample(this.value);this.value=''"><option value="">Пример…</option><option value="loop">Ветки с возвратом</option><option value="cond">Условия и «иначе»</option><option value="lin">Простой диалог</option></select> <button class="btn" onclick="btClear()">Очистить</button></span></div>
+      <textarea id="btSrc" spellcheck="false" placeholder="Бот: Привет!&#10;Игрок: Привет&#10;Бот: [Бот кивает]" oninput="btRun()"></textarea></div>
+    <div class="bt-col"><div class="bt-h"><b>Готовый текст <small id="btCount"></small></b><button class="btn" id="btCopyBtn" onclick="btCopy()">Копировать</button></div>
+      <textarea id="btOut" readonly spellcheck="false"></textarea></div>
+  </div>
+  <div id="btWarn" class="bt-warn"></div>
+  <details class="bt-help"><summary>Как писать диалог (шпаргалка)</summary>
+    <ul>
+      <li><b>Реплики:</b> <code>Бот: текст</code> или <code>Имя: текст</code>. Ответы игрока: <code>Игрок: текст</code> или строка с <code>-</code>/<code>•</code>/<code>1.</code>. Если ролей нет — реплики считаются по очереди: бот, игрок, бот…</li>
+      <li><b>Ветки:</b> ответы игрока, после которых идёт реплика бота с отступом — это ветка. Ответы без продолжения сходятся к следующей реплике бота.</li>
+      <li><b>Возврат/цикл:</b> метка <code>#старт</code> перед репликой и <code>→ #старт</code> после неё. Конец диалога: <code>конец</code>.</li>
+      <li><b>Условия:</b> <code>{если должность = котёнок}</code> после ответа, или строка <code>Условие: сон &gt; 50</code>. <code>{иначе}</code> берёт отрицание условия соседнего ответа. Понимаю: должность, племя, пол, возраст, БУ, сон, голод, жажда, чистота, нужда, нюх, плавание, лазание, копание, тёмные баллы, рост, костюмы, предмет с ID, группа у бота ID, «раз в неделю», минуты.</li>
+      <li><b>Действия:</b> <code>*текст*</code>, <code>(текст)</code> и <code>[текст]</code> превращаются в <code>[ Текст ]</code>. «Вы/Вас» внутри — с большой буквы.</li>
+      <li><b>Вставки:</b> <code>{имя}</code> → %login%, <code>{id}</code> → %id%, <code>{история: текст}</code> — строчка в истории.</li>
+      <li>Завершающая фраза — последняя реплика бота при повторном разговоре; задайте её в поле выше.</li>
+    </ul></details>
+</div>`;
+    let o = {}; try { o = JSON.parse(localStorage.getItem('btOpts') || '{}'); $('btSrc').value = localStorage.getItem('btSrc') || ''; } catch (e) {}
+    if (o.g === false) $('btGender').checked = false;
+    if (o.s) $('btSplit').checked = true;
+    if (o.n) $('btName').value = o.n;
+    if (o.c) $('btClose').value = o.c;
+  }
+  btRun();
+}
+function devSyncNav() { const b = document.getElementById('botMenuBtn'); if (b) b.style.display = devAuth ? '' : 'none'; if (!devAuth && view === 'bot_conv') setView('dev_over'); }
+
 $('search').oninput=render;
 $('artistFilter').onchange=render;
 $('sort').onchange=render;
@@ -3436,6 +3935,7 @@ document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active
 document.querySelector(`.nav > button[data-view=""]`).classList.add('active');
 
 fetchData();
+devSyncNav();
 
 function setTheme(t){
   if (t === 'light') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
