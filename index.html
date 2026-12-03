@@ -528,7 +528,7 @@ const WRITER_PURCHASES_URL = WRITER_PURCHASES_GID ? SHEET_BASE + WRITER_PURCHASE
 
 // ⚠️ В РАЗРАБОТКЕ: адрес веб-приложения Google Apps Script (Развернуть → Веб-приложение → скопировать URL, заканчивается на /exec).
 // Данные вкладки лежат в ПРИВАТНОЙ таблице и отдаются только через этот скрипт; пароль проверяется на сервере.
-const DEV_API_URL = 'https://script.google.com/macros/s/AKfycbwGgdVIQjFKKvfNcwEz2GIKHAH4PVz0Gi66ht7fcKObbFJmzzNgi8272T0UY1AIBj60/exec';
+const DEV_API_URL = '';
 
 // Расчёт баллов писателей: 1 балл за каждые 100 слов или 4 строки стиха.
 const WRITER_WORDS_PER_POINT = 100;
@@ -3145,7 +3145,7 @@ const DEV_PARTS = [
   { k: 'des', label: 'Оформительная часть',  color: '#5b7fa6' },
   { k: 'org', label: 'Организаторство',      color: '#647b62' }
 ];
-const devImg = (id, sz) => `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=${sz || 'w800'}`;
+const devImg = (id, sz) => `https://lh3.googleusercontent.com/d/${encodeURIComponent(id)}=${sz || 'w800'}`; // этот адрес сохраняет прозрачность PNG
 let devStatusText = '', devNoteEdit = '', devUploadFor = '';
 
 function devStatus(msg, ms) {
@@ -3242,14 +3242,28 @@ function devRemoveImg(taskId, imgId) {
   devDo({ action: 'removeImage', taskId, imgId }, () => { t.imgs = t.imgs.filter(x => x !== imgId); });
 }
 
-// картинки: уменьшаем в браузере и отправляем на сервер (JPEG, до 1400–1600 px)
+// картинки: уменьшаем в браузере. Если есть прозрачность — сохраняем PNG, иначе JPEG (меньше вес)
 function devResize(file, max, q) {
   return new Promise((res, rej) => {
     const img = new Image(), u = URL.createObjectURL(file);
     img.onload = () => {
-      const k = Math.min(1, max / Math.max(img.width, img.height));
-      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', q));
+      URL.revokeObjectURL(u);
+      let k = Math.min(1, max / Math.max(img.width, img.height));
+      const draw = () => {
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        return c;
+      };
+      let c = draw(), alpha = false;
+      if (/png|webp|gif/.test(file.type)) {
+        const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+        for (let i = 3; i < d.length; i += 4) { if (d[i] < 255) { alpha = true; break; } }
+      }
+      if (!alpha) return res(c.toDataURL('image/jpeg', q));
+      let out = c.toDataURL('image/png');
+      while (out.length > 7500000 && k > 0.2) { k *= 0.75; c = draw(); out = c.toDataURL('image/png'); }
+      res(out);
     };
     img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('не удалось прочитать картинку')); };
     img.src = u;
