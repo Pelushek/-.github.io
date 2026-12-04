@@ -380,6 +380,7 @@ html[data-theme] .dv-task{background:var(--bubble,var(--soft));border-color:var(
 .bt-help{margin-top:16px;font-size:13px;border:1px solid var(--line);border-radius:12px;padding:10px 14px}.bt-help summary{cursor:pointer;font-weight:700}.bt-help li{margin:6px 0}.bt-help code{background:rgba(127,127,127,.18);padding:1px 5px;border-radius:5px}
 @media (max-width:900px){.bt-cols{grid-template-columns:1fr}.bt-col textarea{height:300px}}
 .bt-ai{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px;font-size:12px;color:var(--muted)}
+.dv-pwbox{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 @media (max-width:900px){.dv-banner{height:180px}.dv-bt h2{font-size:28px}.dv-info>div{border-right:0;border-bottom:1px solid var(--line)}}
 </style></head>
 <body>
@@ -571,7 +572,7 @@ let animators=[], animatorEvents=[], currentAnimator=null;
 let animatorPurchases=[], manualNb=[];
 let designers=[], designerWorks=[], designerPurchases=[], currentDesigner=null;
 let writers=[], writerWorks=[], writerPurchases=[], currentWriter=null;
-let devPub=[], devAdm=[], devSel='', devPart='art', devPw='', devAuth=false, devLoading=false, devErr='';
+let devPub=[], devAdm=[], devSel='', devPart='art', devPw='', devAuth=false, devMaster=false, devLoading=false, devErr='';
 try { devPw = sessionStorage.getItem('devPw') || ''; devAuth = !!devPw; } catch (e) {}
 const SPEC_PAINTERS=document.getElementById('specFilter').innerHTML;
 const WRITER_CATS=['Работы'];
@@ -3190,7 +3191,7 @@ function devStatus(msg, ms) {
   const el = $('devStatus'); if (el) el.textContent = msg;
   if (ms) setTimeout(() => { if (devStatusText === msg) devStatus(''); }, ms);
 }
-function devDropAuth() { devAuth = false; devPw = ''; devAdm = []; try { sessionStorage.removeItem('devPw'); } catch (e) {} devSyncNav(); }
+function devDropAuth() { devAuth = false; devMaster = false; devPw = ''; devAdm = []; try { sessionStorage.removeItem('devPw'); } catch (e) {} devSyncNav(); }
 
 async function devPost(body) {
   const r = await fetch(DEV_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ password: devPw }, body)) });
@@ -3203,8 +3204,8 @@ async function devLoad() {
   devLoading = true; devErr = ''; render();
   try {
     if (view === 'dev_admin' && devAuth) {
-      try { devAdm = (await devPost({ action: 'list' })).events; }
-      catch (e) { if (/пароль/i.test(e.message)) devDropAuth(); else throw e; }
+      try { const lj = await devPost({ action: 'list' }); devAdm = lj.events; devMaster = !!lj.master; }
+      catch (e) { if (/неверный пароль/i.test(e.message)) devDropAuth(); else throw e; }
     }
     if (view === 'dev_over') {
       const j = await (await fetch(DEV_API_URL + '?action=overview')).json();
@@ -3230,7 +3231,7 @@ function devLogout() { devDropAuth(); setView('dev_over'); }
 async function devDo(body, apply, revert) {
   devStatus('Сохранение…');
   try { const j = await devPost(body); if (apply) apply(j); devStatus('Сохранено ✓', 2500); }
-  catch (e) { if (revert) revert(); if (/пароль/i.test(e.message)) devDropAuth(); devStatus('Ошибка: ' + e.message, 7000); }
+  catch (e) { if (revert) revert(); if (/неверный пароль/i.test(e.message)) devDropAuth(); devStatus('Ошибка: ' + e.message, 7000); }
   render();
 }
 const devCur = () => devAdm.find(e => e.id === devSel);
@@ -3280,6 +3281,16 @@ function devSaveEvent() {
 function devSetActive(on) {
   const ev = devCur(); if (!ev) return;
   devDo({ action: 'updateEvent', eventId: ev.id, fields: { active: on } }, () => { ev.active = on; });
+}
+function devSetPw() {
+  const ev = devCur(); if (!ev) return;
+  const pw = ($('dvTeamPw').value || '').trim();
+  if (pw.length < 6) { devStatus('Пароль команды — минимум 6 символов', 4000); return; }
+  devDo({ action: 'setPassword', eventId: ev.id, newPassword: pw }, () => { ev.hasPw = true; });
+}
+function devClearPw() {
+  const ev = devCur(); if (!ev || !confirm('Убрать пароль команды? Команда потеряет доступ.')) return;
+  devDo({ action: 'setPassword', eventId: ev.id, newPassword: '' }, () => { ev.hasPw = false; });
 }
 function devNewEvent() {
   const name = (prompt('Название нового мероприятия:') || '').trim(); if (!name) return;
@@ -3400,6 +3411,9 @@ function devAdminHTML(ev) {
           <label for="dvDates">Даты</label><input id="dvDates" type="text" value="${esc(ev.dates)}" placeholder="20.12 – 07.01">
           <label class="dv-chkl"><input type="checkbox" ${ev.active ? 'checked' : ''} onchange="devSetActive(this.checked)"> Показывать посетителям на обзоре</label>
           <button class="dv-btn" style="align-self:flex-start;padding:11px 18px" onclick="devSaveEvent()">Сохранить</button>
+          ${devMaster ? `<div class="dv-pwbox"><label for="dvTeamPw">Пароль команды этого мероприятия</label>
+            <div class="dv-note" style="margin:0 0 6px">${ev.hasPw ? 'Задан. Команда видит и меняет только это мероприятие.' : 'Не задан — пока вход к мероприятию только по главному паролю.'}</div>
+            <div class="dv-add"><input id="dvTeamPw" type="text" autocomplete="off" placeholder="Новый пароль (минимум 6 символов)"><button class="btn" onclick="devSetPw()">${ev.hasPw ? 'Сменить' : 'Задать'}</button>${ev.hasPw ? '<button class="btn" onclick="devClearPw()">Убрать</button>' : ''}</div></div>` : ''}
         </div>
       </div>
     </section>
@@ -3422,7 +3436,7 @@ function renderDev() {
   $('workspace').style.display = 'none';
   const adm = view === 'dev_admin';
   const head = `<div class="dv-top"><div><div class="eyebrow">${adm ? 'Панель координатора' : 'Планы мастерской'}</div><h1>${adm ? 'Управление: в разработке' : 'В разработке'}</h1></div>
-    <div class="dv-actions"><span class="dv-status" id="devStatus" role="status">${esc(devStatusText)}</span>${adm && devAuth ? '<span class="dv-badge">Режим администратора</span><button class="btn" onclick="devLogout()">Выйти</button>' : ''}<button class="btn" onclick="devLoad()">↻ Обновить</button></div></div>`;
+    <div class="dv-actions"><span class="dv-status" id="devStatus" role="status">${esc(devStatusText)}</span>${adm && devAuth ? `<span class="dv-badge">${devMaster ? 'Режим администратора' : 'Доступ команды'}</span>`+'<button class="btn" onclick="devLogout()">Выйти</button>' : ''}<button class="btn" onclick="devLoad()">↻ Обновить</button></div></div>`;
   let body = '';
   if (!DEV_API_URL) body = '<div class="empty-state"><b>Вкладка не подключена</b>В коде не указан DEV_API_URL — адрес веб-приложения Google Apps Script.</div>';
   else if (devLoading) body = '<div class="empty-state"><b>Загрузка…</b>Запрашиваем данные у сервера.</div>';
@@ -3433,10 +3447,10 @@ function renderDev() {
       <div class="dv-err" id="devPwErr" role="alert"></div>
       <button class="dv-btn" onclick="devLogin()">Войти</button></section>`;
   else if (adm) {
-    if (!devAdm.length) body = '<div class="empty-state"><b>Мероприятий пока нет</b><button class="btn" style="margin-top:12px" onclick="devNewEvent()">+ Новое мероприятие</button></div>';
+    if (!devAdm.length) body = '<div class="empty-state"><b>Мероприятий пока нет</b>' + (devMaster ? '<button class="btn" style="margin-top:12px" onclick="devNewEvent()">+ Новое мероприятие</button>' : '') + '</div>';
     else {
       if (!devAdm.some(e => e.id === devSel)) devSel = devAdm[0].id;
-      const tabs = `<div class="dv-tabs">${devAdm.map(e => `<button class="s-tab ${e.id === devSel ? 'active' : ''}" onclick="devPick('${esc(e.id)}')">${esc(e.name)}${e.active ? '' : ' · скрыто'}</button>`).join('')}<button class="btn" onclick="devNewEvent()">+ Новое мероприятие</button></div>`;
+      const tabs = `<div class="dv-tabs">${devAdm.map(e => `<button class="s-tab ${e.id === devSel ? 'active' : ''}" onclick="devPick('${esc(e.id)}')">${esc(e.name)}${e.active ? '' : ' · скрыто'}</button>`).join('')}${devMaster ? '<button class="btn" onclick="devNewEvent()">+ Новое мероприятие</button>' : ''}</div>`;
       body = tabs + devAdminHTML(devCur());
     }
   } else {
