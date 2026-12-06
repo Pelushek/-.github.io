@@ -1044,6 +1044,21 @@ function currentBonusPoints(a) {
 // ===================== НБ ДЛЯ АНИМАТОРОВ / ОФОРМИТЕЛЕЙ / ПИСАТЕЛЕЙ =====================
 // У аниматоров НБ = сумма баллов за мероприятие / 2 (в сумме за всё время — все баллы / 2).
 const ANIMATOR_NB_DIVISOR = 2;
+// НБ, накопленные по старому правилу (все баллы / 3) на момент перехода. Они сохраняются как есть;
+// баллы, полученные сверх этого (по 3 балла за каждый старый НБ), считаются уже по новому правилу (/ 2).
+const ANIMATOR_NB_LEGACY = {
+  'Златозмей': 56.7, 'Удав': 26.3, 'Легкая лапа': 21.3, 'Белый мотылек': 20, 'Клик журавлей': 16.7,
+  'Кудрявая коза': 15, 'Обожженная льдами': 12.7, 'Несчастная': 10.7, 'Перо голубки': 10.3,
+  'Паутиновая': 8.3, 'Пастушок': 8.3, 'Трещина': 6.7, 'Апогей': 5.7, 'Коготь ярости': 5,
+  'Предвестник зла': 3.3, 'Начало': 2.3, 'Узник Кошмаров': 0, 'Отзвук Смеха': 0, 'Нерешительная Сойка': 0
+};
+function animatorAutoNb(p) {
+  const key = norm(p.name);
+  const hit = Object.keys(ANIMATOR_NB_LEGACY).find(n => norm(n) === key);
+  const legacy = hit ? ANIMATOR_NB_LEGACY[hit] : 0;
+  const extra = Math.max(0, animatorPoints(p) - Math.round(legacy * 3));
+  return Math.round((legacy + extra / ANIMATOR_NB_DIVISOR) * 10) / 10;
+}
 // price: null = цена уточняется; spend:false = награда-порог (НБ не списываются, сравнивается с НБ за всё время); repeat = можно брать много раз
 const NB_REWARDS = {
   animators: [
@@ -1078,7 +1093,7 @@ function nbPurchasesOf(br, p) {
 }
 function nbDef(br, title) { return (NB_REWARDS[br] || []).find(r => slug(r.name) === slug(title)); }
 function autoNbFor(br, p) {
-  if (br === 'animators') return Math.round(animatorPoints(p) / ANIMATOR_NB_DIVISOR * 10) / 10;
+  if (br === 'animators') return animatorAutoNb(p);
   if (br === 'designers') { // каждые 2 работы (по дате) = среднее баллов этих двух работ
     const ws = dWorks(p).slice().sort((x, y) => parseDate(x.date) - parseDate(y.date));
     let t = 0;
