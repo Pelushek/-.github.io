@@ -40,6 +40,9 @@ main{min-width:0;padding:28px clamp(18px,3vw,42px) 48px}.topbar{display:flex;ali
 .show-more-btn:hover {background:#fdf9f6; border-color:var(--accent);}
 
 .rewards-grid{display:grid;grid-template-columns:repeat(auto-fill, minmax(280px, 1fr));gap:14px;margin-bottom:25px}
+.reward-req{display:inline-block;margin-top:10px;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:700;text-decoration:none;background:var(--accent);color:#fff;border:1px solid var(--accent);transition:filter .15s,transform .15s}
+a.reward-req:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.reward-req.off{background:transparent;color:var(--muted);border:1px dashed var(--line);cursor:default}
 .reward-card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:15px;display:flex;gap:15px;align-items:flex-start;box-shadow:var(--shadow);transition:all 0.2s;position: relative;}
 .reward-card.available {border: 2px solid var(--green); background: #f4f9f4; box-shadow: 0 4px 12px rgba(100, 123, 98, 0.15);}
 .reward-card.available::after {content: "✓ ДОСТУПНО"; position: absolute; top: -10px; right: 10px; background: var(--green); color: white; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 12px; letter-spacing: 0.5px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); z-index: 2;}
@@ -1277,6 +1280,21 @@ function isRewardBought(a, title) {
   return purchases.some(p => p.artistId === a.id && slug(p.rewardName) === slug(title));
 }
 
+// Кнопка «Запросить награду» под карточкой награды
+const REQ_LINK_DEFAULT = 'https://catwar.net/ls?new=%D0%A5%D0%BE%D1%80%D0%B5%D0%BA';
+const REQ_LINK_BLOG = 'https://catwar.net/blog656496';
+const REQ_BLOG_TITLES = ['Обмен на жетоны', 'Ачивка живописцев', 'Оформление плашки (Одаз/Манназ)', 'Оформление сокровищницы', 'Личная ачивка'].map(slug);
+const REQ_NOT_YET_TITLES = ['Отрядное оформление сокровищницы', 'Упоминание в блоге', 'Плашка аниматоров', 'Ачивка оформителей', 'Ачивка писателей', 'Ачивка аниматоров'].map(slug);
+const REQ_NONE_TITLES = ['Костюм живописцев', 'Костюм оформителей', 'Костюм писателей', 'Медаль мероприятия'].map(slug);
+function rewardRequestHtml(title, canRequest) {
+  const t = slug(title);
+  if (REQ_NONE_TITLES.includes(t)) return '';
+  if (REQ_NOT_YET_TITLES.includes(t)) return '<span class="reward-req off">Пока не выдаётся</span>';
+  if (!canRequest) return '';
+  const href = REQ_BLOG_TITLES.includes(t) ? REQ_LINK_BLOG : REQ_LINK_DEFAULT;
+  return `<a class="reward-req" href="${href}" target="_blank" rel="noopener noreferrer">Запросить награду</a>`;
+}
+
 // Общая карточка награды (живописцы и аниматоры)
 function makeRewardCard(ctx) {
   return (title, desc, price, isNb, imgUrl, isLifetime = false) => {
@@ -1339,6 +1357,7 @@ function makeRewardCard(ctx) {
             ${descHtml}
             <div class="reward-price">${priceDisplay}</div>
             ${statusHtml}
+            ${rewardRequestHtml(title, !!ctx.checked && avail && (!isBought || seasonPending))}
         </div>
     </div>`;
   };
