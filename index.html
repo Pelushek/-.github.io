@@ -290,8 +290,9 @@ html[data-theme] a:hover{color:var(--ink)}
 html[data-theme] .work-card a:hover,html[data-theme] .links a:hover{color:var(--ink)}
 
 /* кнопки главной («Афиша мероприятий» и др.) в тёмных темах: при наведении цвет не меняется */
-html[data-theme] a[style*="#2b3b2b"]:hover,html[data-theme] summary[style*="#2b3b2b"]:hover{background:var(--accent)!important;color:var(--ink-inv)!important;opacity:1!important;filter:none!important}
-html[data-theme] summary[style*="#2b3b2b"]:hover{background:var(--bubble)!important;color:var(--bubble-ink)!important}
+/* (после наведения браузер переписывает style у элемента, поэтому цвет держим по классу, а не по тексту стиля) */
+html[data-theme] a.btn-home,html[data-theme] a.btn-home:hover{background:var(--accent)!important;color:var(--ink-inv)!important;opacity:1!important;filter:none!important}
+html[data-theme] summary.btn-home,html[data-theme] summary.btn-home:hover{background:var(--bubble)!important;color:var(--bubble-ink)!important;border-left:4px solid var(--accent);opacity:1!important}
 /* «Запросить награду»: белый текст в тёмной и чёрно-рыжей темах, тёмный в незерской (и без наведения, и при нём) */
 html[data-theme="dark"] a.reward-req,html[data-theme="dark"] a.reward-req:hover,html[data-theme="ph"] a.reward-req,html[data-theme="ph"] a.reward-req:hover{color:#fff!important}
 html[data-theme="nether"] a.reward-req,html[data-theme="nether"] a.reward-req:hover{color:var(--ink-inv)!important}
@@ -788,13 +789,13 @@ const WELCOME_HTML = `
   <!-- Три кликабельных блока -->
   <div style="text-align: center; margin: 30px 0;">
     <!-- 1. Ссылка на таблицу -->
-    <a href="https://docs.google.com/spreadsheets/d/1In8HR41RbcocrqRcOIE_ha3K27bQYqkZvdlBwK53QAg/edit?gid=1959823428#gid=1959823428" target="_blank" style="display: block; background: #2b3b2b; color: #f2eeef; text-decoration: none; padding: 12px 20px; margin: 10px auto; width: 80%; max-width: 400px; border-radius: 6px; font-weight: bold; transition: 0.2s;" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">
+    <a href="https://docs.google.com/spreadsheets/d/1In8HR41RbcocrqRcOIE_ha3K27bQYqkZvdlBwK53QAg/edit?gid=1959823428#gid=1959823428" target="_blank" class="btn-home" style="display: block; background: #2b3b2b; color: #f2eeef; text-decoration: none; padding: 12px 20px; margin: 10px auto; width: 80%; max-width: 400px; border-radius: 6px; font-weight: bold; transition: 0.2s;" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">
       АФИША МЕРОПРИЯТИЙ
     </a>
 
     <!-- 2. Раскрывающийся блок: Описание всех ивентов -->
     <details style="background: #f7f4ef; border: 1px solid var(--line); border-radius: 8px; margin: 10px auto; width: 90%; max-width: 700px; text-align: left;">
-      <summary style="background: #2b3b2b; color: #f2eeef; padding: 12px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; text-align: center; list-style: none;">
+      <summary class="btn-home" style="background: #2b3b2b; color: #f2eeef; padding: 12px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; text-align: center; list-style: none;">
         Открыть/закрыть описание всех проводимых ивентов
       </summary>
       <div style="padding: 15px 20px; font-size: 13px;">
@@ -823,7 +824,7 @@ const WELCOME_HTML = `
 
     <!-- 3. Раскрывающийся блок: Памятка -->
     <details style="background: #f7f4ef; border: 1px solid var(--line); border-radius: 8px; margin: 10px auto; width: 90%; max-width: 700px; text-align: left;">
-      <summary style="background: #2b3b2b; color: #f2eeef; padding: 12px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; text-align: center; list-style: none;">
+      <summary class="btn-home" style="background: #2b3b2b; color: #f2eeef; padding: 12px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; text-align: center; list-style: none;">
         Памятка по созданию ивентов
       </summary>
       <div style="padding: 15px 20px; font-size: 13px;">
