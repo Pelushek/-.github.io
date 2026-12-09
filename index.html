@@ -350,6 +350,8 @@ html[data-theme] .dv-dl.dl-green{background:#1d3a26;color:#7fe39a}
 html[data-theme] .dv-dl.dl-red{background:#4a1d1d;color:#ff8a80}
 html[data-theme] .dv-dl.dl-done{background:var(--soft2,#333)}
 @media (prefers-reduced-motion:reduce){.dv-dl.dl-fire{animation:none}}
+.spoiler-tag{display:inline-block;padding:2px 12px;border-radius:6px;font-size:12px;font-weight:800;letter-spacing:.14em;color:#fff;background:repeating-linear-gradient(135deg,#3a3a3a 0 8px,#2a2a2a 8px 16px);user-select:none;cursor:default}
+.spoiler-adm{font-size:12px}
 .dv-note{font-size:12px;color:var(--muted);margin-top:2px;white-space:pre-wrap}
 .dv-gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
 .dv-gal a{display:block;aspect-ratio:4/3;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#e9ded4}
@@ -1247,6 +1249,7 @@ async function fetchData() {
     if (val(6)) importDesignerPurchases(val(6));
     if (val(7)) importWriters(val(7));
     if (val(8)) importWriterPurchases(val(8));
+    spoilerPass();
     if (val(4)) importManualNb(val(4)); // после всех сфер, иначе оформители и писатели ещё не загружены
     markArchived(val(0), artists, ['имя художника', 'имя', 'художник']);
     markArchived(val(2), animators, ['имя', 'аниматор']);
@@ -1616,7 +1619,7 @@ function animatorBoardHTML(a) {
      
      return `<div class="work-card" style="padding:12px; font-size:13px; margin-bottom:10px;">
         ${linkHtml}
-        <div style="font-weight:800; font-size:14px; margin-bottom:6px; color:var(--ink);">${esc(e.title || 'Без названия')}</div>
+        <div style="font-weight:800; font-size:14px; margin-bottom:6px; color:var(--ink);">${wTitle(e)}</div>
         <div class="meta" style="margin-top:0;">
             <span style="font-size:11px;">${esc(e.date || 'Дата не указана')}</span>
             <span class="points" style="font-size:13px;">+${+e.points || 0} баллов</span>
@@ -1802,10 +1805,32 @@ function bindBoardEvents() {
     });
 }
 
+// ---- спойлеры ----
+// В таблице у работы можно поставить в колонке «Спойлер» любую отметку («да», «1», «+»). Посетителям вместо названия, ссылки и картинки
+// показывается плашка СПОЙЛЕР (остаются имя, дата и баллы), а главный админ после ввода пароля видит всё. Баллы и сезонка считаются как обычно.
+// ВАЖНО: это скрытие только на странице — данные лежат в открытой таблице.
+const isSpoil = v => /^\s*(да|yes|y|1|\+|x|х|✓|✔|спойлер|скрыть|скрыто|true)\s*$/i.test(String(v || ''));
+function spoilerPass() {
+  const hide = !devMaster;
+  [[works, 0], [animatorEvents, 0], [designerWorks, 0], [writerWorks, 1]].forEach(([list, keepCat]) => list.forEach(w => {
+    if (!w.spoiler) return;
+    if (!w.real) w.real = { title: w.title, url: w.url, preview: w.preview, category: w.category, words: w.words, lines: w.lines };
+    if (hide) {
+      w.title = 'СПОЙЛЕР'; w.url = ''; w.preview = '';
+      if ('category' in w && !keepCat) w.category = 'Иное';
+      if ('words' in w) { w.words = 0; w.lines = 0; }
+    } else Object.assign(w, w.real);
+  }));
+}
+function wTitle(w) {
+  if (!w.spoiler) return esc(w.title || 'Без названия');
+  return devMaster ? `<span class="spoiler-adm" title="Спойлер: посетители видят плашку">🔒</span> ${esc(w.title || 'Без названия')}` : '<span class="spoiler-tag">СПОЙЛЕР</span>';
+}
+function wCat(w) { return w.spoiler && !devMaster ? '—' : esc(w.category); }
 function workCardHTML(w){
  const hasUrl = w.url && /^https?:\/\//i.test(w.url);
  let thumb = hasUrl ? `<img class="thumb" src="${esc(w.url)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="thumb-fallback" style="display:none">🖼</div>` : `<div class="thumb-fallback">🖼</div>`;
- return `<div class="work-card">${thumb}${hasUrl?`<a href="${esc(w.url)}" target="_blank" rel="noopener">${esc(w.title||'Без названия')} ↗</a>`:`<b>${esc(w.title||'Без названия')}</b>`}<div class="meta"><span>${esc(w.date||'')}</span><span class="points">+${+w.points||0}</span></div></div>`;
+ return `<div class="work-card">${thumb}${hasUrl?`<a href="${esc(w.url)}" target="_blank" rel="noopener">${wTitle(w)} ↗</a>`:`<b>${wTitle(w)}</b>`}<div class="meta"><span>${esc(w.date||'')}</span><span class="points">+${+w.points||0}</span></div></div>`;
 }
 
 function renderArtists(list){
@@ -1833,7 +1858,7 @@ function renderAllWorks(){
   const thumbCell = hasUrl 
     ? `<td style="padding:6px 12px;border-bottom:1px solid var(--line)"><img src="${esc(w.url)}" alt="" style="width:56px;height:40px;object-fit:cover;border-radius:5px;background:#f0ebe5" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span style="display:none;width:56px;height:40px;align-items:center;justify-content:center;color:#b5a99c;background:#f0ebe5;border-radius:5px">🖼</span></td>`
     : `<td style="padding:6px 12px;border-bottom:1px solid var(--line)"><span style="display:flex;width:56px;height:40px;align-items:center;justify-content:center;color:#b5a99c;background:#f0ebe5;border-radius:5px">🖼</span></td>`;
-  return `<tr>${thumbCell}<td style="padding:12px;border-bottom:1px solid var(--line)">${esc((artists.find(a=>a.id===w.artistId)||{}).name||'—')}</td><td style="padding:12px;border-bottom:1px solid var(--line)">${hasUrl?`<a href="${esc(w.url)}" target="_blank" rel="noopener">${esc(w.title||'Без названия')} ↗</a>`:esc(w.title||'Без названия')}</td><td style="padding:12px;border-bottom:1px solid var(--line)">${esc(w.category)}</td><td style="padding:12px;border-bottom:1px solid var(--line)">${esc(w.date||'—')}</td><td style="padding:12px;border-bottom:1px solid var(--line);font-weight:800;color:var(--green)">+${+w.points||0}</td></tr>`
+  return `<tr>${thumbCell}<td style="padding:12px;border-bottom:1px solid var(--line)">${esc((artists.find(a=>a.id===w.artistId)||{}).name||'—')}</td><td style="padding:12px;border-bottom:1px solid var(--line)">${hasUrl?`<a href="${esc(w.url)}" target="_blank" rel="noopener">${wTitle(w)} ↗</a>`:wTitle(w)}</td><td style="padding:12px;border-bottom:1px solid var(--line)">${wCat(w)}</td><td style="padding:12px;border-bottom:1px solid var(--line)">${esc(w.date||'—')}</td><td style="padding:12px;border-bottom:1px solid var(--line);font-weight:800;color:var(--green)">+${+w.points||0}</td></tr>`
 }).join('')}</tbody></table></div>`:'<div class="empty-state"><b>Работ пока нет</b>Добавьте первую работу в Google Таблицу.</div>';
 }
 
@@ -1928,7 +1953,7 @@ function designerWorkCardHTML(w){
  const hasUrl = w.url && /^https?:\/\//i.test(w.url);
  const hasPrev = w.preview && /^https?:\/\//i.test(w.preview);
  let thumb = hasPrev ? `<img class="thumb" src="${esc(w.preview)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="thumb-fallback" style="display:none">🖼</div>` : `<div class="thumb-fallback">🖼</div>`;
- return `<div class="work-card">${thumb}${hasUrl?`<a href="${esc(w.url)}" target="_blank" rel="noopener">${esc(w.title||'Без названия')} ↗</a>`:`<b>${esc(w.title||'Без названия')}</b>`}<div class="meta"><span>${esc(w.date||'')}</span><span class="points">+${+w.points||0}</span></div></div>`;
+ return `<div class="work-card">${thumb}${hasUrl?`<a href="${esc(w.url)}" target="_blank" rel="noopener">${wTitle(w)} ↗</a>`:`<b>${wTitle(w)}</b>`}<div class="meta"><span>${esc(w.date||'')}</span><span class="points">+${+w.points||0}</span></div></div>`;
 }
 
 function designerBoardHTML(a){
@@ -2007,7 +2032,7 @@ function renderDesignerWorks(){
   const thumbCell = hasPrev 
     ? `<td style="padding:6px 12px;border-bottom:1px solid var(--line)"><img src="${esc(w.preview)}" alt="" style="width:56px;height:40px;object-fit:cover;border-radius:5px;background:#f0ebe5" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span style="display:none;width:56px;height:40px;align-items:center;justify-content:center;color:#b5a99c;background:#f0ebe5;border-radius:5px">🖼</span></td>`
     : `<td style="padding:6px 12px;border-bottom:1px solid var(--line)"><span style="display:flex;width:56px;height:40px;align-items:center;justify-content:center;color:#b5a99c;background:#f0ebe5;border-radius:5px">🖼</span></td>`;
-  return `<tr>${thumbCell}<td style="padding:12px;border-bottom:1px solid var(--line)">${esc((designers.find(a=>a.id===w.artistId)||{}).name||'—')}</td><td style="padding:12px;border-bottom:1px solid var(--line)">${hasUrl?`<a href="${esc(w.url)}" target="_blank" rel="noopener">${esc(w.title||'Без названия')} ↗</a>`:esc(w.title||'Без названия')}</td><td style="padding:12px;border-bottom:1px solid var(--line)">${esc(w.category)}</td><td style="padding:12px;border-bottom:1px solid var(--line)">${esc(w.date||'—')}</td><td style="padding:12px;border-bottom:1px solid var(--line);font-weight:800;color:var(--green)">+${+w.points||0}</td></tr>`
+  return `<tr>${thumbCell}<td style="padding:12px;border-bottom:1px solid var(--line)">${esc((designers.find(a=>a.id===w.artistId)||{}).name||'—')}</td><td style="padding:12px;border-bottom:1px solid var(--line)">${hasUrl?`<a href="${esc(w.url)}" target="_blank" rel="noopener">${wTitle(w)} ↗</a>`:wTitle(w)}</td><td style="padding:12px;border-bottom:1px solid var(--line)">${wCat(w)}</td><td style="padding:12px;border-bottom:1px solid var(--line)">${esc(w.date||'—')}</td><td style="padding:12px;border-bottom:1px solid var(--line);font-weight:800;color:var(--green)">+${+w.points||0}</td></tr>`
 }).join('')}</tbody></table></div>`:'<div class="empty-state"><b>Работ пока нет</b>Добавьте первую работу в Google Таблицу.</div>';
 }
 
@@ -2122,6 +2147,7 @@ function importDesigners(rows){
  let headers=rows[0].map(norm),idx=makeIdx(headers);
 
  let ni=idx('имя оформителя','имя художника','имя','оформитель');
+ let spi=idx('спойлер','скрыть','скрыто','секрет');
  let avi=idx('аватар');
  let vi=idx('вк','vk');
  let ci=idx('catwar');
@@ -2164,7 +2190,8 @@ function importDesigners(rows){
    let known=DESIGNER_CATS.find(c=>norm(c)===norm(category));
    if(!known){ if(category) unknownCats.add(category); known='Иное'; }
    designerWorks.push({
-       id:'dw'+designerWorks.length,
+       id:'dw'+designerWorks.length,spoiler:isSpoil(spi>=0?r[spi]:''),
+       
        artistId:d.id,
        title:r[wi].trim(),
        category:known,
@@ -2214,7 +2241,7 @@ function writerVolumeText(w){
 function writerWorkCardHTML(w){
  const hasUrl = w.url && /^https?:\/\//i.test(w.url);
  const vol = writerVolumeText(w);
- return `<div class="work-card">${hasUrl?`<a href="${esc(w.url)}" target="_blank" rel="noopener">${esc(w.title||'Без названия')} ↗</a>`:`<b>${esc(w.title||'Без названия')}</b>`}<div class="meta"><span>${esc([w.date, vol].filter(Boolean).join(' · '))}</span><span class="points">+${+w.points||0}</span></div></div>`;
+ return `<div class="work-card">${hasUrl?`<a href="${esc(w.url)}" target="_blank" rel="noopener">${wTitle(w)} ↗</a>`:`<b>${wTitle(w)}</b>`}<div class="meta"><span>${esc([w.date, vol].filter(Boolean).join(' · '))}</span><span class="points">+${+w.points||0}</span></div></div>`;
 }
 
 function writerBoardHTML(a){
@@ -2287,7 +2314,7 @@ function renderWriterWorks(){
  const td = 'padding:12px;border-bottom:1px solid var(--line)';
  $('content').innerHTML = ws.length ? `<div style="background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:auto"><table style="border-collapse:collapse;width:100%;min-width:650px"><thead><tr>${['Писатель','Работа','Дата','Объём','Баллы'].map(x=>`<th style="text-align:left;padding:12px;border-bottom:1px solid var(--line);font-size:11px;color:var(--muted)">${x}</th>`).join('')}</tr></thead><tbody>${ws.map(w=>{
   const hasUrl = w.url && /^https?:\/\//i.test(w.url);
-  return `<tr><td style="${td}">${esc(nameOf(w)||'—')}</td><td style="${td}">${hasUrl?`<a href="${esc(w.url)}" target="_blank" rel="noopener">${esc(w.title||'Без названия')} ↗</a>`:esc(w.title||'Без названия')}</td><td style="${td}">${esc(w.date||'—')}</td><td style="${td}">${esc(writerVolumeText(w)||'—')}</td><td style="${td};font-weight:800;color:var(--green)">+${+w.points||0}</td></tr>`;
+  return `<tr><td style="${td}">${esc(nameOf(w)||'—')}</td><td style="${td}">${hasUrl?`<a href="${esc(w.url)}" target="_blank" rel="noopener">${wTitle(w)} ↗</a>`:wTitle(w)}</td><td style="${td}">${esc(w.date||'—')}</td><td style="${td}">${esc(writerVolumeText(w)||'—')}</td><td style="${td};font-weight:800;color:var(--green)">+${+w.points||0}</td></tr>`;
  }).join('')}</tbody></table></div>` : '<div class="empty-state"><b>Работ пока нет</b>Добавьте первую работу в Google Таблицу.</div>';
 }
 
@@ -2394,6 +2421,7 @@ function importWriters(rows){
  let headers=rows[0].map(norm),idx=makeIdx(headers);
 
  let ni=idx('имя писателя','имя автора','имя','писатель','автор');
+ let spi=idx('спойлер','скрыть','скрыто','секрет');
  let avi=idx('аватар');
  let vi=idx('вк','vk');
  let ci=idx('catwar');
@@ -2436,7 +2464,8 @@ function importWriters(rows){
    let lines = lci>=0 ? num(r[lci]) : 0;
    if (!words && !lines) noVolume.add(r[wi].trim());
    writerWorks.push({
-       id:'pw'+writerWorks.length,
+       id:'pw'+writerWorks.length,spoiler:isSpoil(spi>=0?r[spi]:''),
+       
        artistId:d.id,
        title:r[wi].trim(),
        category:WRITER_CATS[0],
@@ -3030,6 +3059,7 @@ function importRows(rows){
  let headers=rows[0].map(norm),idx=makeIdx(headers);
  
  let ni=idx('имя художника','имя','художник');
+ let spi=idx('спойлер','скрыть','скрыто','секрет');
  let avi=idx('аватар'); 
  let vi=idx('вк','vk');
  let ci=idx('catwar'); 
@@ -3069,7 +3099,8 @@ function importRows(rows){
    let known=CATS.find(c=>norm(c)===norm(category))||'Иное';
    
    works.push({
-       id:'w'+works.length,
+       id:'w'+works.length,spoiler:isSpoil(spi>=0?r[spi]:''),
+       
        artistId:a.id,
        title:r[wi].trim(),
        category:known,
@@ -3087,6 +3118,7 @@ function importAnimators(rows){
  let headers=rows[0].map(norm),idx=makeIdx(headers);
  
  let ni=idx('имя', 'аниматор');
+ let spi=idx('спойлер','скрыть','скрыто','секрет');
  let ti=idx('мероприятие', 'ивент', 'название');
  let di=idx('дата');
  let pti=idx('баллы', 'очки');
@@ -3124,7 +3156,8 @@ function importAnimators(rows){
   
   if(ti>=0 && (r[ti]||'').trim()){
    animatorEvents.push({
-       id:'anw'+animatorEvents.length,
+       id:'anw'+animatorEvents.length,spoiler:isSpoil(spi>=0?r[spi]:''),
+       
        animatorId:a.id,
        title:r[ti].trim(),
        url:ui>=0?r[ui]||'':'',
@@ -3245,7 +3278,7 @@ function devStatus(msg, ms) {
   const el = $('devStatus'); if (el) el.textContent = msg;
   if (ms) setTimeout(() => { if (devStatusText === msg) devStatus(''); }, ms);
 }
-function devDropAuth() { devAuth = false; devMaster = false; devPw = ''; devAdm = []; try { sessionStorage.removeItem('devPw'); } catch (e) {} devSyncNav(); }
+function devDropAuth() { const wasMaster = devMaster; if (wasMaster) setTimeout(() => { spoilerPass(); render(); }, 0); devAuth = false; devMaster = false; devPw = ''; devAdm = []; try { sessionStorage.removeItem('devPw'); } catch (e) {} devSyncNav(); }
 
 async function devPost(body) {
   const r = await fetch(DEV_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ password: devPw }, body)) });
@@ -3258,7 +3291,7 @@ async function devLoad() {
   devLoading = true; devErr = ''; render();
   try {
     if (view === 'dev_admin' && devAuth) {
-      try { const lj = await devPost({ action: 'list' }); devAdm = lj.events; devMaster = !!lj.master; }
+      try { const lj = await devPost({ action: 'list' }); const pm = devMaster; devAdm = lj.events; devMaster = !!lj.master; if (pm !== devMaster) { spoilerPass(); setTimeout(render, 0); } }
       catch (e) { if (/неверный пароль/i.test(e.message)) devDropAuth(); else throw e; }
     }
     if (view === 'dev_over') {
@@ -4106,6 +4139,7 @@ document.querySelector(`.nav > button[data-view=""]`).classList.add('active');
 
 fetchData();
 devSyncNav();
+if (devPw && typeof DEV_API_URL !== 'undefined' && DEV_API_URL) devPost({ action: 'login' }).then(j => { if (j.master) { devMaster = true; spoilerPass(); render(); } }).catch(() => {});
 
 function setTheme(t){
   if (t === 'light') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
