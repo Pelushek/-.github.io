@@ -338,6 +338,18 @@ html[data-theme="nether"] a.reward-req,html[data-theme="nether"] a.reward-req:ho
 .dv-box{width:22px;height:22px;border-radius:6px;border:2px solid var(--ink);display:grid;place-items:center;font-size:14px;font-weight:800;flex:none;color:#fff}
 .dv-task.done .dv-box{background:var(--green);border-color:var(--green)}
 .dv-task.done .dv-tt{text-decoration:line-through;color:var(--muted)}
+.dv-dl{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;vertical-align:1px;text-decoration:none}
+.dv-dl b{font-weight:800}
+.dv-dl.dl-green{background:#e3f5e7;color:#1b7a38}
+.dv-dl.dl-red{background:#fde6e3;color:#c62828}
+.dv-dl.dl-done{background:var(--soft,#eee);color:var(--muted)}
+.dv-dl.dl-fire{color:#fff;background:linear-gradient(90deg,#ff3d00,#ff9100,#ffd600,#ff9100,#ff3d00);background-size:300% 100%;animation:dvFire 1.4s linear infinite,dvGlow .7s ease-in-out infinite alternate;text-shadow:0 0 6px #7a1a00,0 1px 0 #b71c1c}
+@keyframes dvFire{to{background-position:-300% 0}}
+@keyframes dvGlow{from{box-shadow:0 0 5px 1px #ff6d00aa,0 -2px 9px #ffab00aa;transform:translateY(0) scale(1)}to{box-shadow:0 0 11px 3px #ff3d00cc,0 -5px 15px #ffd600cc;transform:translateY(-1px) scale(1.05)}}
+html[data-theme] .dv-dl.dl-green{background:#1d3a26;color:#7fe39a}
+html[data-theme] .dv-dl.dl-red{background:#4a1d1d;color:#ff8a80}
+html[data-theme] .dv-dl.dl-done{background:var(--soft2,#333)}
+@media (prefers-reduced-motion:reduce){.dv-dl.dl-fire{animation:none}}
 .dv-note{font-size:12px;color:var(--muted);margin-top:2px;white-space:pre-wrap}
 .dv-gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
 .dv-gal a{display:block;aspect-ratio:4/3;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#e9ded4}
@@ -3224,7 +3236,7 @@ const DEV_PARTS = [
   { k: 'org', label: 'Организаторство',      color: '#647b62' }
 ];
 const devImg = (id, sz) => `https://lh3.googleusercontent.com/d/${encodeURIComponent(id)}=${sz || 'w800'}`; // этот адрес сохраняет прозрачность PNG
-let devStatusText = '', devNoteEdit = '', devLinkEdit = '', devUploadFor = '';
+let devStatusText = '', devNoteEdit = '', devLinkEdit = '', devUploadFor = '', devDlEdit = '';
 // что можно прикладывать к задачам каждой части: картинки (img) и/или ссылки на документы (link)
 const DEV_CAPS = { art: { img: 1 }, wri: { link: 1 }, des: { img: 1, link: 1 }, org: { link: 1 } };
 
@@ -3279,7 +3291,7 @@ async function devDo(body, apply, revert) {
 const devCur = () => devAdm.find(e => e.id === devSel);
 const devTask = id => { const ev = devCur(); return ev && ev.tasks.find(t => t.id === id); };
 
-function devPick(id) { devSel = id; devNoteEdit = ''; devLinkEdit = ''; render(); }
+function devPick(id) { devSel = id; devNoteEdit = ''; devLinkEdit = ''; devDlEdit = ''; render(); }
 function devPickPart(k) { devPart = k; devNoteEdit = ''; devLinkEdit = ''; render(); }
 function devToggle(id) {
   const t = devTask(id); if (!t) return;
@@ -3299,6 +3311,51 @@ function devCancelNote() { devNoteEdit = ''; render(); }
 function devSaveNote(id) {
   const t = devTask(id), v = $('devNote').value;
   devDo({ action: 'setNote', taskId: id, note: v }, () => { t.note = v; devNoteEdit = ''; });
+}
+// ---- дедлайны ----
+// Оставшееся время делим на весь срок (от момента, когда дедлайн поставили, до конца дня дедлайна):
+// больше 50% — зелёный, 50–30% — красный, меньше 30% (и просрочено) — горит.
+function devDlInfo(t) {
+  if (!t.deadline) return null;
+  const end = new Date(t.deadline + 'T23:59:59').getTime();
+  if (isNaN(end)) return null;
+  const now = Date.now();
+  const start = t.dlStart && t.dlStart < end ? t.dlStart : end - 7 * 86400000;
+  const left = end - now, pct = Math.max(0, Math.min(100, left * 100 / (end - start)));
+  const d = t.deadline.split('-');
+  let txt;
+  if (left <= 0) txt = 'просрочено';
+  else if (left >= 86400000) txt = Math.ceil(left / 86400000) + ' дн.';
+  else if (left >= 3600000) txt = Math.ceil(left / 3600000) + ' ч.';
+  else txt = Math.max(1, Math.ceil(left / 60000)) + ' мин.';
+  const cls = t.done ? 'dl-done' : left <= 0 || pct <= 30 ? 'dl-fire' : pct <= 50 ? 'dl-red' : 'dl-green';
+  return { cls, txt: (cls === 'dl-fire' ? '🔥 ' : '') + txt, date: d[2] + '.' + d[1] + '.' + d[0], short: d[2] + '.' + d[1] };
+}
+function devDlChip(t) {
+  const i = devDlInfo(t); if (!i) return '';
+  return `<span class="dv-dl ${i.cls}" data-dl="${esc(t.id)}" title="Дедлайн: ${i.date}">до ${i.short} · <b>${i.txt}</b></span>`;
+}
+function devRefreshDl() {
+  document.querySelectorAll('[data-dl]').forEach(el => {
+    const t = devTask(el.getAttribute('data-dl')); const i = t && devDlInfo(t); if (!i) return;
+    el.className = 'dv-dl ' + i.cls; el.innerHTML = `до ${i.short} · <b>${i.txt}</b>`;
+  });
+}
+setInterval(devRefreshDl, 60000);
+function devEditDl(id) { devDlEdit = devDlEdit === id ? '' : id; devNoteEdit = ''; devLinkEdit = ''; render(); const el = $('devDlDate'); if (el) el.focus(); }
+function devDlForm(t) {
+  const today = new Date(), iso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+  return `<div class="dv-lform"><label class="dv-sr" for="devDlDate">Дата дедлайна</label><input id="devDlDate" type="date" min="${iso}" value="${esc(t.deadline || '')}" onkeydown="if(event.key==='Enter')devSaveDl('${esc(t.id)}')"><div class="dv-mini"><button onclick="devSaveDl('${esc(t.id)}')">Сохранить</button>${t.deadline ? `<button onclick="devClearDl('${esc(t.id)}')">Убрать дедлайн</button>` : ''}<button onclick="devEditDl('${esc(t.id)}')">Отмена</button></div><div class="dv-note">Срок идёт от сегодняшнего момента до конца выбранного дня.</div></div>`;
+}
+function devSaveDl(id) {
+  const t = devTask(id), v = ($('devDlDate').value || '').trim();
+  if (!t) return;
+  if (!v) { devStatus('Выберите дату', 3000); return; }
+  devDo({ action: 'setDeadline', taskId: id, date: v }, j => { t.deadline = j.deadline; t.dlStart = j.dlStart; devDlEdit = ''; });
+}
+function devClearDl(id) {
+  const t = devTask(id); if (!t) return;
+  devDo({ action: 'setDeadline', taskId: id, date: '' }, () => { t.deadline = ''; t.dlStart = 0; devDlEdit = ''; });
 }
 function devEditLink(id) { devLinkEdit = id; devNoteEdit = ''; render(); const el = $('devLinkUrl'); if (el) el.focus(); }
 function devCancelLink() { devLinkEdit = ''; render(); }
@@ -3429,15 +3486,16 @@ function devAdminHTML(ev) {
   const linkForm = t => `<div class="dv-lform"><label class="dv-sr" for="devLinkTitle">Название ссылки</label><input id="devLinkTitle" type="text" placeholder="Название (необязательно)"><label class="dv-sr" for="devLinkUrl">Ссылка на документ</label><input id="devLinkUrl" type="url" placeholder="https://docs.google.com/…" onkeydown="if(event.key==='Enter')devSaveLink('${esc(t.id)}')"><div class="dv-mini"><button onclick="devSaveLink('${esc(t.id)}')">Сохранить</button><button onclick="devCancelLink()">Отмена</button></div></div>`;
   const taskRow = t => `<div class="dv-task ${t.done ? 'done' : ''}">
       <button class="dv-chk" aria-pressed="${t.done}" aria-label="${esc(t.label)}" onclick="devToggle('${esc(t.id)}')"><span class="dv-box">${t.done ? '✓' : ''}</span></button>
-      <div style="flex:1;min-width:0"><div class="dv-tt" style="font-weight:600">${esc(t.label)}</div>
+      <div style="flex:1;min-width:0"><div class="dv-tt" style="font-weight:600">${esc(t.label)} ${devDlChip(t)}</div>
         ${devNoteEdit === t.id
           ? `<textarea id="devNote" rows="3" style="width:100%;margin-top:6px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);box-sizing:border-box">${esc(t.note)}</textarea><div class="dv-mini" style="margin-top:6px"><button onclick="devSaveNote('${esc(t.id)}')">Сохранить</button><button onclick="devCancelNote()">Отмена</button></div>`
           : (t.note ? `<div class="dv-note">${esc(t.note)}</div>` : '')}
         ${linksHTML(t)}
         ${devLinkEdit === t.id ? linkForm(t) : ''}
+        ${devDlEdit === t.id ? devDlForm(t) : ''}
         ${thumbs(t)}
       </div>
-      <div class="dv-mini">${caps.img ? `<button onclick="devPickImage('${esc(t.id)}')" title="Добавить картинку к этой задаче">＋ Картинка</button>` : ''}${caps.link ? `<button onclick="devEditLink('${esc(t.id)}')" title="Добавить ссылку на документ">＋ Ссылка</button>` : ''}<button onclick="devEditNote('${esc(t.id)}')" title="Заметка к этой задаче">＋ Заметка</button><button onclick="devDelTask('${esc(t.id)}')" aria-label="Удалить задачу">✕</button></div>
+      <div class="dv-mini">${caps.img ? `<button onclick="devPickImage('${esc(t.id)}')" title="Добавить картинку к этой задаче">＋ Картинка</button>` : ''}${caps.link ? `<button onclick="devEditLink('${esc(t.id)}')" title="Добавить ссылку на документ">＋ Ссылка</button>` : ''}<button onclick="devEditDl('${esc(t.id)}')" title="Поставить срок выполнения">⏰ Дедлайн</button><button onclick="devEditNote('${esc(t.id)}')" title="Заметка к этой задаче">＋ Заметка</button><button onclick="devDelTask('${esc(t.id)}')" aria-label="Удалить задачу">✕</button></div>
     </div>`;
   const hint = caps.img && caps.link ? 'К задаче можно приложить картинки, ссылки на документы и заметку.' : caps.link ? 'К задаче можно приложить ссылки на документы (где лежит работа) и заметку.' : 'К задаче можно приложить картинки и заметку.';
   return `<section class="dv-card dv-pad">
