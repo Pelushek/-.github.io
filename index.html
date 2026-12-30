@@ -4220,6 +4220,35 @@ const BG = (() => {
   let loading = false, error = '', thumbs = {}, queue = new Set(), pumping = false, gen = 0, noteTimer;
 
   let events = [], evError = '', opened = new Set();
+  let edits = 0, busy = 0, lastSync = 0, snapshot = '', active = 0;
+  const later = new Set();
+  const key = f => f.fileId + '@' + (f.v || 0);
+
+  // Кэш в браузере: фоны показываются сразу. Живёт, пока не очистят данные сайта в браузере.
+  let dbp;
+  function db() {
+    return dbp || (dbp = new Promise(ok => {
+      try {
+        const r = indexedDB.open('bg-cache', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('kv');
+        r.onsuccess = () => ok(r.result); r.onerror = () => ok(null);
+      } catch (e) { ok(null); }
+    }));
+  }
+  async function kv(mode, fn) {
+    const d = await db(); if (!d) return;
+    return new Promise(ok => {
+      try {
+        const t = d.transaction('kv', mode), r = fn(t.objectStore('kv'));
+        t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => ok();
+      } catch (e) { ok(); }
+    });
+  }
+  const saveData = () => { snapshot = JSON.stringify({ data, types, bad, events }); kv('readwrite', s => s.put(snapshot, 'data')); };
+  function apply(json) {
+    const x = JSON.parse(json); data = x.data; types = x.types; bad = x.bad; events = x.events || [];
+    snapshot = json;
+  }
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const btn = (cls, text, fn) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = fn; return b; };
   const has = (d, s) => !!(d.seasons[s] && d.seasons[s].fileId);
@@ -4236,40 +4265,84 @@ const BG = (() => {
     n.textContent = text; n.hidden = !text; clearTimeout(noteTimer);
     if (text && !sticky) noteTimer = setTimeout(() => n.hidden = true, 6000);
   }
+  // Обновление идёт в фоне: то, что уже на экране, не пропадает
   async function load() {
-    if (loading) return;
+    if (loading || !BG_API_URL) return;
     const g = gen; loading = true; error = ''; paint();
     try {
-      const res = await call('list');
+      if (!data) {
+        const cached = await kv('readonly', s => s.get('data'));
+        if (g !== gen) return;
+        if (cached) { apply(cached); paint(); }
+      }
+      let res, before;
+      do { before = edits; res = await call('list'); if (g !== gen) return; } while (before !== edits);
+      const next = JSON.stringify({ data: res.items, types: res.types, bad: res.bad, events: res.events || [] });
+      if (next !== snapshot) { apply(next); kv('readwrite', s => s.put(next, 'data')); }
+      evError = res.events ? '' : 'обновите Code.gs и выпустите новую версию развёртывания';
+    } catch (e) {
       if (g !== gen) return;
-      data = res.items; types = res.types; bad = res.bad; thumbs = {}; queue.clear();
-      events = []; evError = '';
-      try { const ev = await call('events'); if (g !== gen) return; events = ev; }
-      catch (e) { if (g !== gen) return; evError = e.message; }
-    } catch (e) { if (g !== gen) return; error = e.message; }
-    loading = false; paint();
+      if (data) note('Не удалось обновить: ' + e.message); else error = e.message;
+    }
+    loading = false; lastSync = Date.now(); paint(); prefetch();
   }
+  // вернулись на вкладку после правок на Диске или в таблице — подтягиваем изменения сами
+  function autoRefresh() {
+    if (document.visibilityState !== 'visible' || view !== 'bg' || !data || busy || ($('bgView') && $('bgView').open)) return;
+    if (Date.now() - lastSync > 20000) load();
+  }
+  document.addEventListener('visibilitychange', autoRefresh);
+  window.addEventListener('focus', autoRefresh);
 
   const observer = new IntersectionObserver(es => {
     es.filter(e => e.isIntersecting).forEach(e => { queue.add(e.target.dataset.file); observer.unobserve(e.target); });
     pump();
-  }, { rootMargin: '250px' });
-  async function pump() {
-    if (pumping || !queue.size) return;
-    pumping = true;
-    const g = gen, ids = [...queue].slice(0, 8); ids.forEach(i => queue.delete(i));
-    try {
-      const res = await call('thumbs', { ids });
-      if (g === gen) {
-        ids.forEach(i => thumbs[i] = res[i] || null);
-        document.querySelectorAll('.bg-slot[data-file]').forEach(fill);
-      }
-    } catch (e) { note('Превью не загрузились: ' + e.message); }
-    pumping = false; pump();
+  }, { rootMargin: '600px' });
+  // остальные превью догружаются заранее, после видимых
+  function prefetch() {
+    const all = [];
+    (data || []).forEach(d => KEYS.forEach(s => { if (has(d, s)) all.push(key(d.seasons[s])); }));
+    events.forEach(ev => ev.variants.forEach(v => v.items.forEach(i => all.push(key(i)))));
+    all.filter(k => thumbs[k] === undefined).forEach(k => later.add(k));
+    pump();
   }
+  function take() {
+    const out = [];
+    for (const set of [queue, later]) for (const k of set) {
+      if (out.length >= 8) return out;
+      set.delete(k);
+      if (thumbs[k] === undefined) { thumbs[k] = false; out.push(k); }  // false = уже грузится
+    }
+    return out;
+  }
+  function pump() { while (active < 3 && (queue.size || later.size)) worker(); }
+  async function worker() {
+    active++;
+    const g = gen, keys = take();
+    try {
+      const saved = await Promise.all(keys.map(k => kv('readonly', s => s.get('t:' + k))));
+      if (g === gen) {
+        keys.forEach((k, i) => { if (saved[i]) thumbs[k] = saved[i]; });
+        const need = keys.filter(k => !thumbs[k]);
+        if (need.length) {
+          paintThumbs();
+          const res = await call('thumbs', { ids: need.map(k => k.split('@')[0]), vs: need.map(k => +k.split('@')[1]) });
+          if (g === gen) need.forEach(k => {
+            thumbs[k] = res[k.split('@')[0]] || null;
+            if (thumbs[k]) kv('readwrite', s => s.put(thumbs[k], 't:' + k));
+          });
+        }
+        paintThumbs();
+      }
+    } catch (e) {
+      if (g === gen) { keys.forEach(k => { if (!thumbs[k]) delete thumbs[k]; }); later.clear(); note('Превью не загрузились: ' + e.message); }
+    }
+    active--; pump();
+  }
+  const paintThumbs = () => document.querySelectorAll('.bg-slot[data-file]').forEach(fill);
   function fill(box) {
     const src = thumbs[box.dataset.file], wait = box.querySelector('.bg-wait');
-    if (src === undefined || !wait) return;
+    if (src === undefined || src === false || !wait) return;
     if (src === null) { wait.textContent = 'нет превью, проверьте файл на Диске'; wait.classList.remove('bg-wait'); return; }
     const img = el('img'); img.src = src; img.alt = ''; wait.replaceWith(img);
   }
@@ -4302,8 +4375,9 @@ const BG = (() => {
   function paint() {
     if (view !== 'bg' || !$('bgRoot')) return;
     const items = data || [], state = $('bgState');
-    const msg = !BG_API_URL ? 'Вкладка ещё не подключена: впишите в код BG_API_URL.' : loading ? 'Загружаю фоны из таблицы и Диска…' : error ? 'Не удалось загрузить: ' + error : '';
+    const msg = !BG_API_URL ? 'Вкладка ещё не подключена: впишите в код BG_API_URL.' : loading && !data ? 'Загружаю фоны из таблицы и Диска…' : error ? 'Не удалось загрузить: ' + error : '';
     state.textContent = msg; state.hidden = !msg;
+    $('bgReload').textContent = loading ? 'Обновляю…' : '↻ Обновить';
 
     $('bgSeasons').replaceChildren(...['all', ...KEYS].map(k => {
       const total = items.length * (k === 'all' ? 4 : 1);
@@ -4356,9 +4430,9 @@ const BG = (() => {
     const box = btn(`bg-slot${ok ? '' : ' no'}`, null, () => ok ? show(d, s) : pick(d, s));
     box.setAttribute('aria-label', `${d.id}, ${S[s]}: ${ok ? 'открыть' : 'нет фона, добавить'}`);
     if (ok) {
-      box.dataset.file = v.fileId;
+      box.dataset.file = key(v);
       box.append(el('span', 'bg-wait', 'загрузка…'));
-      if (thumbs[v.fileId] === undefined) observer.observe(box); else fill(box);
+      if (!thumbs[key(v)]) observer.observe(box); if (thumbs[key(v)] !== undefined) fill(box);
     } else {
       box.append(el('span', '', v && v.note ? `в таблице: ${v.note}` : '+ добавить JPG'));
     }
@@ -4379,7 +4453,7 @@ const BG = (() => {
   }
   function show(d, s) {
     const fileId = d.seasons[s].fileId, img = el('img'), row = el('div', 'bg-actions'), link = el('a', 'btn', 'Открыть на Диске');
-    img.src = thumbs[fileId] || ''; img.alt = '';
+    img.src = thumbs[key(d.seasons[s])] || ''; img.alt = '';
     link.href = `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/view`; link.target = '_blank'; link.rel = 'noopener';
     row.append(btn('btn', 'Заменить', () => { $('bgView').close(); pick(d, s); }), link, btn('btn', 'Закрыть', () => $('bgView').close()));
     dialog([el('h2', '', `${d.id} · ${S[s]}`), img, row]);
@@ -4401,13 +4475,14 @@ const BG = (() => {
     if (has(d, s) && !confirm(`Заменить фон «${S[s]}» у локации ${d.id}?`)) return;
     let t = d.type;
     if (t == null) { t = types.length ? await askType() : ''; if (t == null) return; }
-    note('Загружаю на Диск…', true);
+    note('Загружаю на Диск…', true); busy++;
     try {
       const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f); });
       const res = await call('upload', { id: d.id, season: s, type: t, mime: f.type, data: url.split(',')[1] });
-      d.type = t; d.seasons[s] = { fileId: res.fileId }; thumbs[res.fileId] = url;
+      d.type = t; d.seasons[s] = { fileId: res.fileId, v: res.v }; thumbs[key(res)] = url; edits++; saveData();
       paint(); note('Готово: файл на Диске, ссылка в таблице');
     } catch (e) { note('Ошибка: ' + e.message); }
+    busy--;
   }
   async function add() {
     const id = (prompt('Айди новой локации, например 74055') || '').trim();
@@ -4425,10 +4500,10 @@ const BG = (() => {
       const col = el('div', 'work-col'), title = el('div', 'col-title');
       title.append(el('span', '', variantName(v.name)));
       const box = btn('bg-slot', null, () => showEvent(ev, v, item));
-      box.dataset.file = item.fileId;
+      box.dataset.file = key(item);
       box.setAttribute('aria-label', `${d.id}, ${ev.name}, ${variantName(v.name)}: открыть`);
       box.append(el('span', 'bg-wait', 'загрузка…'));
-      if (thumbs[item.fileId] === undefined) observer.observe(box); else fill(box);
+      if (!thumbs[key(item)]) observer.observe(box); if (thumbs[key(item)] !== undefined) fill(box);
       col.append(title, box);
       return col;
     }));
@@ -4441,16 +4516,16 @@ const BG = (() => {
     add.ondragleave = () => add.classList.remove('over');
     add.ondrop = e => { e.preventDefault(); add.classList.remove('over'); uploadEvent(ev, d, e.dataTransfer.files[0]); };
     col.append(title, add); grid.append(col);
-    const key = d.id + '/' + ev.name, box = el('details', 'bg-event'), sum = el('summary');
+    const mark = d.id + '/' + ev.name, box = el('details', 'bg-event'), sum = el('summary');
     sum.append(el('b', '', ev.name), el('span', 'sbadge' + (found.length ? '' : ' gray'), found.length ? `вариантов: ${found.length}` : 'нет'));
-    box.open = opened.has(key);
-    box.ontoggle = () => { if (box.open) opened.add(key); else opened.delete(key); };
+    box.open = opened.has(mark);
+    box.ontoggle = () => { if (box.open) opened.add(mark); else opened.delete(mark); };
     box.append(sum, grid);
     return box;
   }
   function showEvent(ev, v, item) {
     const img = el('img'), row = el('div', 'bg-actions'), link = el('a', 'btn', 'Открыть на Диске');
-    img.src = thumbs[item.fileId] || ''; img.alt = '';
+    img.src = thumbs[key(item)] || ''; img.alt = '';
     link.href = `https://drive.google.com/file/d/${encodeURIComponent(item.fileId)}/view`; link.target = '_blank'; link.rel = 'noopener';
     row.append(link, btn('btn', 'Закрыть', () => $('bgView').close()));
     dialog([el('h2', '', `${item.id} · ${ev.name} · ${variantName(v.name)}`), img, row]);
@@ -4476,18 +4551,20 @@ const BG = (() => {
     if (/^\d+$/.test(num) && num !== d.id && !confirm(`Файл называется ${f.name}, а локация ${d.id}. Загрузить как ${d.id}.jpg?`)) return;
     const variant = await askVariant(ev, d.id);
     if (variant == null) return;
-    note('Загружаю на Диск…', true);
+    note('Загружаю на Диск…', true); busy++;
     try {
       let v = ev.variants.find(x => x.name === variant);
       if (!v && variant) { await call('eventAddVariant', { event: ev.name, name: variant }); ev.variants.push(v = { name: variant, items: [] }); }
       if (!v) ev.variants.unshift(v = { name: '', items: [] });
       const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f); });
       const res = await call('eventUpload', { event: ev.name, variant, id: d.id, data: url.split(',')[1] });
-      thumbs[res.fileId] = url;
-      v.items = v.items.filter(i => i.id !== d.id).concat({ id: d.id, fileId: res.fileId });
+      thumbs[key(res)] = url;
+      v.items = v.items.filter(i => i.id !== d.id).concat({ id: d.id, fileId: res.fileId, v: res.v });
+      edits++; saveData();
       opened.add(d.id + '/' + ev.name);
       paint(); note('Готово: файл на Диске');
     } catch (e) { note('Ошибка: ' + e.message); }
+    busy--;
   }
 
   async function addEvent() {
@@ -4503,10 +4580,11 @@ const BG = (() => {
       $('workspace').style.display = 'none';
       if (!$('bgRoot')) shell();
       paint();
-      if (BG_API_URL && !data && !loading && !error) load();
+      if (!data && !loading && !error) load();
     },
     open() { error = ''; this.render(); },
-    reset() { gen++; data = null; types = []; bad = []; thumbs = {}; queue.clear(); loading = false; error = ''; events = []; evError = ''; opened.clear(); if ($('bgRoot')) $('content').innerHTML = ''; }
+    
+    reset() { gen++; snapshot = ''; later.clear(); data = null; types = []; bad = []; thumbs = {}; queue.clear(); loading = false; error = ''; events = []; evError = ''; opened.clear(); if ($('bgRoot')) $('content').innerHTML = ''; }
   };
 })();
 
