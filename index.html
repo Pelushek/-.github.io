@@ -4455,7 +4455,8 @@ const BG = (() => {
     const fileId = d.seasons[s].fileId, img = el('img'), row = el('div', 'bg-actions'), link = el('a', 'btn', 'Открыть на Диске');
     img.src = thumbs[key(d.seasons[s])] || ''; img.alt = '';
     link.href = `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/view`; link.target = '_blank'; link.rel = 'noopener';
-    row.append(btn('btn', 'Заменить', () => { $('bgView').close(); pick(d, s); }), link, btn('btn', 'Закрыть', () => $('bgView').close()));
+    row.append(btn('btn', 'Заменить', () => { $('bgView').close(); pick(d, s); }),
+      btn('btn', 'Удалить', () => remove(fileId, `${d.id} · ${S[s]}`)), link, btn('btn', 'Закрыть', () => $('bgView').close()));
     dialog([el('h2', '', `${d.id} · ${S[s]}`), img, row]);
   }
   function askType() {
@@ -4484,6 +4485,18 @@ const BG = (() => {
     } catch (e) { note('Ошибка: ' + e.message); }
     busy--;
   }
+  async function remove(fileId, label) {
+    if (!confirm(`Удалить фон «${label}»? Файл уйдёт в корзину Диска, ссылка уберётся из таблицы.`)) return;
+    $('bgView').close();
+    note('Удаляю…', true); busy++;
+    try {
+      await call('deleteFile', { fileId });
+      (data || []).forEach(d => KEYS.forEach(s => { if (d.seasons[s] && d.seasons[s].fileId === fileId) d.seasons[s] = null; }));
+      events.forEach(ev => ev.variants.forEach(v => v.items = v.items.filter(i => i.fileId !== fileId)));
+      edits++; saveData(); paint(); note('Фон удалён');
+    } catch (e) { note('Ошибка: ' + e.message); }
+    busy--;
+  }
   async function add() {
     const id = (prompt('Айди новой локации, например 74055') || '').trim();
     if (!id) return;
@@ -4499,7 +4512,7 @@ const BG = (() => {
     grid.append(...found.map(({ v, item }) => {
       const col = el('div', 'work-col'), title = el('div', 'col-title');
       title.append(el('span', '', variantName(v.name)));
-      const box = btn('bg-slot', null, () => showEvent(ev, v, item));
+      const box = btn('bg-slot', null, () => showEvent(ev, v, item, d));
       box.dataset.file = key(item);
       box.setAttribute('aria-label', `${d.id}, ${ev.name}, ${variantName(v.name)}: открыть`);
       box.append(el('span', 'bg-wait', 'загрузка…'));
@@ -4523,11 +4536,16 @@ const BG = (() => {
     box.append(sum, grid);
     return box;
   }
-  function showEvent(ev, v, item) {
+  function showEvent(ev, v, item, d) {
     const img = el('img'), row = el('div', 'bg-actions'), link = el('a', 'btn', 'Открыть на Диске');
     img.src = thumbs[key(item)] || ''; img.alt = '';
     link.href = `https://drive.google.com/file/d/${encodeURIComponent(item.fileId)}/view`; link.target = '_blank'; link.rel = 'noopener';
-    row.append(link, btn('btn', 'Закрыть', () => $('bgView').close()));
+    row.append(btn('btn', 'Заменить', () => {
+        $('bgView').close();
+        const f = $('bgFile'); f.value = ''; f.onchange = () => uploadEvent(ev, d, f.files[0], v.name); f.click();
+      }),
+      btn('btn', 'Удалить', () => remove(item.fileId, `${item.id} · ${ev.name} · ${variantName(v.name)}`)),
+      link, btn('btn', 'Закрыть', () => $('bgView').close()));
     dialog([el('h2', '', `${item.id} · ${ev.name} · ${variantName(v.name)}`), img, row]);
   }
   // сначала выбирают файл, потом вариацию (иначе браузер может не открыть выбор файла)
@@ -4543,13 +4561,13 @@ const BG = (() => {
       dialog([el('h2', '', `${ev.name}: в какую вариацию положить?`), row]).onclose = () => done(chosen);
     });
   }
-  async function uploadEvent(ev, d, f) {
+  async function uploadEvent(ev, d, f, fixed) {
     if (!f) return;
     if (f.type !== 'image/jpeg' || !/\.jpg$/i.test(f.name)) return note('Нужен файл .jpg');
     if (f.size > 15e6) return note('Файл больше 15 МБ');
     const num = f.name.slice(0, -4);
     if (/^\d+$/.test(num) && num !== d.id && !confirm(`Файл называется ${f.name}, а локация ${d.id}. Загрузить как ${d.id}.jpg?`)) return;
-    const variant = await askVariant(ev, d.id);
+    const variant = fixed !== undefined ? fixed : await askVariant(ev, d.id);
     if (variant == null) return;
     note('Загружаю на Диск…', true); busy++;
     try {
