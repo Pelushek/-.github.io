@@ -418,6 +418,33 @@ html[data-theme] .dv-task{background:var(--bubble,var(--soft));border-color:var(
 .bt-ai{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px;font-size:12px;color:var(--muted)}
 .dv-pwbox{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 @media (max-width:900px){.dv-banner{height:180px}.dv-bt h2{font-size:28px}.dv-info>div{border-right:0;border-bottom:1px solid var(--line)}}
+/* ===== Сезонные фоны: на общих стилях сайта (.topbar, .stats, .toolbar, .artist-panel, .work-col) ===== */
+.bg-wrap [hidden]{display:none!important}
+.bg-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.bg-actions a{text-decoration:none}
+.stats.bg-stats{grid-template-columns:repeat(6,minmax(0,1fr))}
+.bg-stats .stat{text-align:left;color:var(--ink);font:inherit}.bg-stats .stat:hover{border-color:var(--accent)}
+.bg-stats .stat.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent),var(--shadow)}
+.bg-stats .stat span,.bg-stats .stat strong,.bg-stats .stat small{display:block}
+.bg-stats .stat small{color:var(--muted)}
+.bg-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr))}.bg-grid.bg-wide{grid-template-columns:1fr}
+.bg-card{padding:15px;display:grid;gap:10px;align-content:start;min-width:0}
+.bg-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.bg-meta{font-size:11px;color:var(--muted);text-align:right}
+.bg-id{border:0;background:transparent;color:var(--ink);padding:0;font-size:17px;font-weight:800}
+.bg-slots{display:grid;gap:9px}.bg-wide .bg-slots{grid-template-columns:repeat(4,minmax(0,1fr))}
+.bg-slots .work-col{min-height:0;min-width:0}.bg-slots .col-title{min-height:0;margin-bottom:7px}
+.bg-slot{position:relative;width:100%;aspect-ratio:16/9;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--paper);color:var(--muted);display:flex;align-items:center;justify-content:center;padding:4px;font-size:11px;font-weight:700}
+.bg-slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bg-slot:hover,.bg-slot.over{border-color:var(--accent)}
+.bg-slot.no{border:1px dashed var(--accent);color:var(--accent)}
+.bg-marks{display:flex;flex-wrap:wrap;gap:5px}.bg-marks .sbadge{border:0;margin:0}
+.bg-bad{margin-top:18px;font-size:12px;overflow-wrap:anywhere}.bg-bad summary{cursor:pointer;color:var(--accent);font-weight:700}
+.bg-note{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:50;max-width:92vw;background:var(--ink);color:var(--paper);border-radius:11px;padding:10px 16px}
+.bg-dialog{width:min(900px,94vw);border:1px solid var(--line);border-radius:15px;background:var(--paper);color:var(--ink);box-shadow:var(--shadow)}.bg-dialog::backdrop{background:#000b}
+.bg-dialog h2{margin:0 0 10px;font-size:16px}.bg-dialog img{width:100%;max-height:65vh;object-fit:contain;margin-bottom:10px}
+@media (max-width:900px){.stats.bg-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.bg-wide .bg-slots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bg-event{border-top:1px solid var(--line);padding-top:9px;min-width:0}.bg-event>summary{cursor:pointer;display:flex;gap:8px;align-items:center;font-size:12px}
+.bg-event>summary::before{content:"▸";color:var(--accent)}.bg-event[open]>summary::before{content:"▾"}.bg-event>summary .sbadge{margin:0 0 0 auto}.bg-event[open]>.bg-evgrid{margin-top:9px}
+.bg-evgrid{display:grid;gap:9px;grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr))}.bg-evgrid .work-col{min-height:0;min-width:0}.bg-evgrid .col-title{min-height:0;margin-bottom:7px}
 </style></head>
 <body>
 <div id="loadingOverlay">Загрузка данных из Google Таблицы...</div>
@@ -485,6 +512,9 @@ html[data-theme] .dv-task{background:var(--bubble,var(--soft));border-color:var(
      <button data-view="dev_over"><span class="ico">▦</span><span class="nav-text">Обзор</span></button>
      <button data-view="dev_admin"><span class="ico">✎</span><span class="nav-text">Управление</span></button>
    </div>
+
+   <!-- Сезонные фоны (только администратор, доступ команды не открывает) -->
+   <button id="bgMenuBtn" data-view="bg" style="display:none"><span class="nav-text">Сезонные фоны</span></button>
 
    <!-- Авто-Ботовка (видна только администратору) -->
    <button id="botMenuBtn" data-view="bot_conv" style="display:none"><span class="nav-text">Авто-Ботовка</span></button>
@@ -1476,6 +1506,7 @@ function render(){
  }
  if (view === 'seasons') { renderSeasons(); return; }
  if (view === 'bot_conv') { renderBot(); return; }
+ if (view === 'bg') { BG.render(); return; }
  if (view.startsWith('dev')) { renderDev(); return; }
  if (view.startsWith('writers')) { renderWriters(); return; }
  if (view.startsWith('designers')) { renderDesigners(); return; }
@@ -2806,6 +2837,7 @@ function renderSeasons() {
 // Исправление 5: исправлена логика открытия подменю в сайдбаре
 function setViewInner(v){
   if (v === 'bot_conv' && !devAuth) v = 'dev_admin';
+  if (v === 'bg' && !devMaster) v = 'dev_admin';
   if (v === 'designers') v = 'designers_artists';
   if (v === 'writers') v = 'writers_artists';
   view = v;
@@ -2974,6 +3006,15 @@ function setViewInner(v){
     render();
     return;
   }
+
+  // Сезонные фоны
+  if (v === 'bg') {
+    document.getElementById('bgMenuBtn').classList.add('active');
+    brandTitle.textContent = 'Сезонные фоны';
+    BG.open();
+    return;
+  }
+
 
   // Авто-Ботовка
   if (v === 'bot_conv') {
@@ -3312,7 +3353,7 @@ async function devLoad() {
   devLoading = true; devErr = ''; render();
   try {
     if (view === 'dev_admin' && devAuth) {
-      try { const lj = await devPost({ action: 'list' }); const pm = devMaster; devAdm = lj.events; devMaster = !!lj.master; if (pm !== devMaster) { spoilerPass(); setTimeout(render, 0); } }
+      try { const lj = await devPost({ action: 'list' }); const pm = devMaster; devAdm = lj.events; devMaster = !!lj.master; devSyncNav(); if (pm !== devMaster) { spoilerPass(); setTimeout(render, 0); } }
       catch (e) { if (/неверный пароль/i.test(e.message)) devDropAuth(); else throw e; }
     }
     if (view === 'dev_over') {
@@ -4168,7 +4209,320 @@ function renderBot() {
   }
   btRun();
 }
-function devSyncNav() { const b = document.getElementById('botMenuBtn'); if (b) b.style.display = devAuth ? '' : 'none'; if (!devAuth && view === 'bot_conv') setView('dev_over'); }
+// ===================== СЕЗОННЫЕ ФОНЫ (только администратор) =====================
+// Адрес веб-приложения из Code.gs «Сезонных фонов» (заканчивается на /exec). Пароль проверяется на сервере.
+const BG_API_URL = '';
+
+const BG = (() => {
+  const S = { winter:'Зима', spring:'Весна', summer:'Лето', autumn:'Осень' };
+  const KEYS = Object.keys(S);
+  let data = null, types = [], bad = [], season = 'all', type = null, query = '', onlyMiss = false;
+  let loading = false, error = '', thumbs = {}, queue = new Set(), pumping = false, gen = 0, noteTimer;
+
+  let events = [], evError = '', opened = new Set();
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const btn = (cls, text, fn) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = fn; return b; };
+  const has = (d, s) => !!(d.seasons[s] && d.seasons[s].fileId);
+  const lacks = d => season.startsWith('ev:')
+    ? events.some(e => 'ev:' + e.name === season && !e.variants.some(v => v.items.some(i => i.id === d.id)))
+    : (season === 'all' ? KEYS : [season]).some(s => !has(d, s));
+
+  async function call(action, extra) {
+    const r = await fetch(BG_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, password: devPw }, extra)) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'Ошибка сервера');
+    return j.data;
+  }
+  function note(text, sticky) {
+    const n = $('bgNote'); if (!n) return;
+    n.textContent = text; n.hidden = !text; clearTimeout(noteTimer);
+    if (text && !sticky) noteTimer = setTimeout(() => n.hidden = true, 6000);
+  }
+  async function load() {
+    if (loading) return;
+    const g = gen; loading = true; error = ''; paint();
+    try {
+      const res = await call('list');
+      if (g !== gen) return;
+      data = res.items; types = res.types; bad = res.bad; thumbs = {}; queue.clear();
+      events = []; evError = '';
+      try { const ev = await call('events'); if (g !== gen) return; events = ev; }
+      catch (e) { if (g !== gen) return; evError = e.message; }
+      if (season.startsWith('ev:') && !events.some(e => 'ev:' + e.name === season)) season = 'all';
+    } catch (e) { if (g !== gen) return; error = e.message; }
+    loading = false; paint();
+  }
+
+  const observer = new IntersectionObserver(es => {
+    es.filter(e => e.isIntersecting).forEach(e => { queue.add(e.target.dataset.file); observer.unobserve(e.target); });
+    pump();
+  }, { rootMargin: '250px' });
+  async function pump() {
+    if (pumping || !queue.size) return;
+    pumping = true;
+    const g = gen, ids = [...queue].slice(0, 8); ids.forEach(i => queue.delete(i));
+    try {
+      const res = await call('thumbs', { ids });
+      if (g === gen) {
+        ids.forEach(i => thumbs[i] = res[i] || null);
+        document.querySelectorAll('.bg-slot[data-file]').forEach(fill);
+      }
+    } catch (e) { note('Превью не загрузились: ' + e.message); }
+    pumping = false; pump();
+  }
+  function fill(box) {
+    const src = thumbs[box.dataset.file], wait = box.querySelector('.bg-wait');
+    if (src === undefined || !wait) return;
+    if (src === null) { wait.textContent = 'нет превью, проверьте файл на Диске'; wait.classList.remove('bg-wait'); return; }
+    const img = el('img'); img.src = src; img.alt = ''; wait.replaceWith(img);
+  }
+
+  function shell() {
+    $('content').innerHTML = `<div class="bg-wrap" id="bgRoot">
+      <div class="topbar"><div><div class="eyebrow">Панель координатора</div><h1>Сезонные фоны</h1></div>
+        <div class="bg-actions"><button type="button" class="btn" id="bgAdd">+ Локация</button><button type="button" class="btn" id="bgReload">↻ Обновить</button></div></div>
+      <div class="stats bg-stats" id="bgSeasons"></div>
+      <div class="toolbar"><div class="search"><input id="bgSearch" placeholder="Поиск по айди локации..." aria-label="Поиск по айди локации"></div>
+        <select id="bgType" aria-label="Тип локации"></select>
+        <select id="bgOnly" aria-label="Наличие фонов"><option value="">Все локации</option><option value="1">Где не хватает</option></select></div>
+      <div class="section-head"><div><h2>Список локаций</h2><p>Нажмите на фон, чтобы открыть, или на пустое место, чтобы добавить</p></div></div>
+      <div id="bgState" class="empty-state" hidden></div>
+      <div id="bgGrid"></div>
+      <details id="bgBad" class="info-block bg-bad" hidden><summary></summary><ul></ul></details>
+      <div id="bgNote" class="bg-note" role="status" hidden></div>
+      <dialog id="bgView" class="bg-dialog"></dialog>
+      <input type="file" id="bgFile" accept=".jpg,image/jpeg" hidden>
+    </div>`;
+    $('bgSearch').value = query; $('bgOnly').value = onlyMiss ? '1' : '';
+    $('bgSearch').oninput = e => { query = e.target.value.trim(); paint(); };
+    $('bgOnly').onchange = e => { onlyMiss = !!e.target.value; paint(); };
+    $('bgType').onchange = e => { type = e.target.value || null; paint(); };
+    $('bgReload').onclick = load;
+    $('bgAdd').onclick = add;
+  }
+
+  function paint() {
+    if (view !== 'bg' || !$('bgRoot')) return;
+    const items = data || [], state = $('bgState');
+    const curEv = events.find(e => 'ev:' + e.name === season);
+    const msg = !BG_API_URL ? 'Вкладка ещё не подключена: впишите в код BG_API_URL.' : loading ? 'Загружаю фоны из таблицы и Диска…' : error ? 'Не удалось загрузить: ' + error : '';
+    state.textContent = msg; state.hidden = !msg;
+
+    $('bgSeasons').replaceChildren(...['all', ...KEYS].map(k => {
+      const total = items.length * (k === 'all' ? 4 : 1);
+      const ready = items.reduce((n, d) => n + (k === 'all' ? KEYS : [k]).filter(s => has(d, s)).length, 0);
+      const b = btn('stat' + (season === k ? ' on' : ''), null, () => { season = k; paint(); });
+      b.setAttribute('aria-pressed', season === k);
+      b.append(el('span', '', k === 'all' ? 'Все сезоны' : S[k]), el('strong', '', total ? `${ready}/${total}` : '—'),
+        el('small', '', !total ? '' : ready === total ? 'всё готово' : `не хватает: ${total - ready}`));
+      return b;
+    }), ...events.map(ev => {
+      const n = items.filter(d => decorated(ev, d)).length;
+      const b = btn('stat' + (season === 'ev:' + ev.name ? ' on' : ''), null, () => { season = 'ev:' + ev.name; paint(); });
+      b.setAttribute('aria-pressed', season === 'ev:' + ev.name);
+      b.append(el('span', '', ev.name), el('strong', '', items.length ? `${n}/${items.length}` : '—'),
+        el('small', '', !items.length ? '' : n === items.length ? 'всё украшено' : `без украшений: ${items.length - n}`));
+      return b;
+    }));
+    $('bgType').replaceChildren(...['', ...types].map(t => { const o = el('option', '', t || 'Все типы'); o.value = t; return o; }));
+    $('bgType').value = type || '';
+    const list = items.filter(d => (type === null || d.type === type) && (!query || d.id.includes(query)) && (!onlyMiss || lacks(d)));
+    const grid = $('bgGrid'); grid.className = 'bg-grid' + (season === 'all' || curEv ? ' bg-wide' : '');
+    observer.disconnect();
+    grid.replaceChildren(...list.map(card));
+    if (!msg && !list.length) { state.textContent = 'Ничего не найдено'; state.hidden = false; }
+
+    const ids = new Set(items.map(d => d.id));
+    const problems = [...bad, ...events.flatMap(ev => [
+      ...ev.bad.map(b => ({ path: `Ивенты/${ev.name}/${b.path}`, why: b.why })),
+      ...ev.variants.flatMap(v => v.items.filter(i => data && !ids.has(i.id)).map(i => ({ path: `Ивенты/${ev.name}/${v.name ? v.name + '/' : ''}${i.id}.jpg`, why: 'такой локации нет в таблице' })))
+    ])];
+    if (evError) problems.push({ path: 'Ивентовые фоны не загрузились', why: evError });
+    $('bgBad').hidden = !problems.length;
+    $('bgBad').querySelector('summary').textContent = `Файлы на Диске с ошибками: ${problems.length}`;
+    $('bgBad').querySelector('ul').replaceChildren(...problems.map(b => el('li', '', `${b.path}: ${b.why}`)));
+  }
+
+  function card(d) {
+    const c = el('div', 'artist-panel bg-card'), head = el('div', 'bg-head');
+    const id = btn('bg-id', d.id, () => navigator.clipboard.writeText(d.id).then(() => note('Айди скопирован')));
+    id.title = 'Скопировать айди';
+    head.append(id, el('span', 'bg-meta', [d.type, d.name].filter(Boolean).join(' · ')));
+    const curEv = events.find(e => 'ev:' + e.name === season);
+    if (curEv) { c.append(head, eventBlock(curEv, d, true)); return c; }
+    const slots = el('div', 'bg-slots');
+    slots.append(...(season === 'all' ? KEYS : [season]).map(s => slot(d, s)));
+    c.append(head, slots);
+    if (season !== 'all') {
+      const marks = el('div', 'bg-marks');
+      marks.append(...KEYS.map(s => btn('sbadge' + (has(d, s) ? '' : ' gray'), (has(d, s) ? '✓ ' : 'нет: ') + S[s], () => { season = s; paint(); })));
+      c.append(marks);
+    }
+    c.append(...events.map(ev => eventBlock(ev, d, false)));
+    return c;
+  }
+  function slot(d, s) {
+    const v = d.seasons[s], ok = has(d, s);
+    const col = el('div', 'work-col'), title = el('div', 'col-title');
+    title.append(el('span', '', S[s]), el('span', 'count', ok ? '✓' : 'нет'));
+    const box = btn(`bg-slot${ok ? '' : ' no'}`, null, () => ok ? show(d, s) : pick(d, s));
+    box.setAttribute('aria-label', `${d.id}, ${S[s]}: ${ok ? 'открыть' : 'нет фона, добавить'}`);
+    if (ok) {
+      box.dataset.file = v.fileId;
+      box.append(el('span', 'bg-wait', 'загрузка…'));
+      if (thumbs[v.fileId] === undefined) observer.observe(box); else fill(box);
+    } else {
+      box.append(el('span', '', v && v.note ? `в таблице: ${v.note}` : '+ добавить JPG'));
+    }
+    box.ondragover = e => { e.preventDefault(); box.classList.add('over'); };
+    box.ondragleave = () => box.classList.remove('over');
+    box.ondrop = e => { e.preventDefault(); box.classList.remove('over'); upload(d, s, e.dataTransfer.files[0]); };
+    col.append(title, box);
+    return col;
+  }
+
+  function pick(d, s) {
+    const f = $('bgFile'); f.value = '';
+    f.onchange = () => upload(d, s, f.files[0]);
+    f.click();
+  }
+  function dialog(nodes) {
+    const x = $('bgView'); x.onclose = null; x.replaceChildren(...nodes); x.showModal(); return x;
+  }
+  function show(d, s) {
+    const fileId = d.seasons[s].fileId, img = el('img'), row = el('div', 'bg-actions'), link = el('a', 'btn', 'Открыть на Диске');
+    img.src = thumbs[fileId] || ''; img.alt = '';
+    link.href = `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/view`; link.target = '_blank'; link.rel = 'noopener';
+    row.append(btn('btn', 'Заменить', () => { $('bgView').close(); pick(d, s); }), link, btn('btn', 'Закрыть', () => $('bgView').close()));
+    dialog([el('h2', '', `${d.id} · ${S[s]}`), img, row]);
+  }
+  function askType() {
+    return new Promise(done => {
+      let chosen = null;
+      const row = el('div', 'bg-actions');
+      row.append(...types.map(t => btn('btn', t, () => { chosen = t; $('bgView').close(); })), btn('btn', 'Отмена', () => $('bgView').close()));
+      dialog([el('h2', '', 'Тип локации'), el('p', '', 'У этой локации ещё нет файлов. В какую папку положить?'), row]).onclose = () => done(chosen);
+    });
+  }
+  async function upload(d, s, f) {
+    if (!f) return;
+    if (f.type !== 'image/jpeg' || !/\.jpg$/i.test(f.name)) return note('Нужен файл .jpg');
+    if (f.size > 15e6) return note('Файл больше 15 МБ');
+    const num = f.name.slice(0, -4);
+    if (/^\d+$/.test(num) && num !== d.id && !confirm(`Файл называется ${f.name}, а локация ${d.id}. Загрузить как ${d.id}.jpg?`)) return;
+    if (has(d, s) && !confirm(`Заменить фон «${S[s]}» у локации ${d.id}?`)) return;
+    let t = d.type;
+    if (t == null) { t = types.length ? await askType() : ''; if (t == null) return; }
+    note('Загружаю на Диск…', true);
+    try {
+      const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f); });
+      const res = await call('upload', { id: d.id, season: s, type: t, mime: f.type, data: url.split(',')[1] });
+      d.type = t; d.seasons[s] = { fileId: res.fileId }; thumbs[res.fileId] = url;
+      paint(); note('Готово: файл на Диске, ссылка в таблице');
+    } catch (e) { note('Ошибка: ' + e.message); }
+  }
+  async function add() {
+    const id = (prompt('Айди новой локации, например 74055') || '').trim();
+    if (!id) return;
+    try { await call('addLocation', { id }); await load(); } catch (e) { note('Ошибка: ' + e.message); }
+  }
+
+  // ---------- ивентовые (украшенные) варианты тех же локаций ----------
+  const isEv = () => season.startsWith('ev:');
+  const variantName = v => v || 'Основной';
+  const evItems = (ev, id) => ev.variants.map(v => ({ v, item: v.items.find(i => i.id === id) })).filter(x => x.item);
+  const decorated = (ev, d) => evItems(ev, d.id).length > 0;
+
+  function eventBlock(ev, d, flat) {
+    const found = evItems(ev, d.id), grid = el('div', 'bg-evgrid');
+    grid.append(...found.map(({ v, item }) => {
+      const col = el('div', 'work-col'), title = el('div', 'col-title');
+      title.append(el('span', '', variantName(v.name)));
+      const box = btn('bg-slot', null, () => showEvent(ev, v, item));
+      box.dataset.file = item.fileId;
+      box.setAttribute('aria-label', `${d.id}, ${ev.name}, ${variantName(v.name)}: открыть`);
+      box.append(el('span', 'bg-wait', 'загрузка…'));
+      if (thumbs[item.fileId] === undefined) observer.observe(box); else fill(box);
+      col.append(title, box);
+      return col;
+    }));
+    const col = el('div', 'work-col'), title = el('div', 'col-title');
+    title.append(el('span', '', found.length ? 'Ещё вариант' : 'Нет украшенных'));
+    const add = btn('bg-slot no', '+ добавить JPG', () => {
+      const f = $('bgFile'); f.value = ''; f.onchange = () => uploadEvent(ev, d, f.files[0]); f.click();
+    });
+    add.ondragover = e => { e.preventDefault(); add.classList.add('over'); };
+    add.ondragleave = () => add.classList.remove('over');
+    add.ondrop = e => { e.preventDefault(); add.classList.remove('over'); uploadEvent(ev, d, e.dataTransfer.files[0]); };
+    col.append(title, add); grid.append(col);
+    if (flat) return grid;
+    const key = d.id + '/' + ev.name, box = el('details', 'bg-event'), sum = el('summary');
+    sum.append(el('b', '', ev.name), el('span', 'sbadge' + (found.length ? '' : ' gray'), found.length ? `вариантов: ${found.length}` : 'нет'));
+    box.open = opened.has(key);
+    box.ontoggle = () => { if (box.open) opened.add(key); else opened.delete(key); };
+    box.append(sum, grid);
+    return box;
+  }
+  function showEvent(ev, v, item) {
+    const img = el('img'), row = el('div', 'bg-actions'), link = el('a', 'btn', 'Открыть на Диске');
+    img.src = thumbs[item.fileId] || ''; img.alt = '';
+    link.href = `https://drive.google.com/file/d/${encodeURIComponent(item.fileId)}/view`; link.target = '_blank'; link.rel = 'noopener';
+    row.append(link, btn('btn', 'Закрыть', () => $('bgView').close()));
+    dialog([el('h2', '', `${item.id} · ${ev.name} · ${variantName(v.name)}`), img, row]);
+  }
+  // сначала выбирают файл, потом вариацию (иначе браузер может не открыть выбор файла)
+  function askVariant(ev, id) {
+    return new Promise(done => {
+      let chosen = null;
+      const pickName = name => () => { chosen = name; $('bgView').close(); };
+      const names = ['', ...ev.variants.map(v => v.name).filter(Boolean)];
+      const row = el('div', 'bg-actions');
+      row.append(...names.map(n => btn('btn', variantName(n) + (evItems(ev, id).some(x => x.v.name === n) ? ' (заменить)' : ''), pickName(n))),
+        btn('btn', '+ Новая вариация', () => { const n = (prompt('Название новой вариации') || '').trim(); if (n) pickName(n)(); }),
+        btn('btn', 'Отмена', () => $('bgView').close()));
+      dialog([el('h2', '', `${ev.name}: в какую вариацию положить?`), row]).onclose = () => done(chosen);
+    });
+  }
+  async function uploadEvent(ev, d, f) {
+    if (!f) return;
+    if (f.type !== 'image/jpeg' || !/\.jpg$/i.test(f.name)) return note('Нужен файл .jpg');
+    if (f.size > 15e6) return note('Файл больше 15 МБ');
+    const num = f.name.slice(0, -4);
+    if (/^\d+$/.test(num) && num !== d.id && !confirm(`Файл называется ${f.name}, а локация ${d.id}. Загрузить как ${d.id}.jpg?`)) return;
+    const variant = await askVariant(ev, d.id);
+    if (variant == null) return;
+    note('Загружаю на Диск…', true);
+    try {
+      let v = ev.variants.find(x => x.name === variant);
+      if (!v && variant) { await call('eventAddVariant', { event: ev.name, name: variant }); ev.variants.push(v = { name: variant, items: [] }); }
+      if (!v) ev.variants.unshift(v = { name: '', items: [] });
+      const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f); });
+      const res = await call('eventUpload', { event: ev.name, variant, id: d.id, data: url.split(',')[1] });
+      thumbs[res.fileId] = url;
+      v.items = v.items.filter(i => i.id !== d.id).concat({ id: d.id, fileId: res.fileId });
+      opened.add(d.id + '/' + ev.name);
+      paint(); note('Готово: файл на Диске');
+    } catch (e) { note('Ошибка: ' + e.message); }
+  }
+
+  return {
+    render() {
+      $('workspace').style.display = 'none';
+      if (!$('bgRoot')) shell();
+      paint();
+      if (BG_API_URL && !data && !loading && !error) load();
+    },
+    open() { error = ''; this.render(); },
+    reset() { gen++; data = null; types = []; bad = []; thumbs = {}; queue.clear(); loading = false; error = ''; events = []; evError = ''; opened.clear(); if ($('bgRoot')) $('content').innerHTML = ''; }
+  };
+})();
+
+function devSyncNav() {
+  const b = document.getElementById('botMenuBtn'); if (b) b.style.display = devAuth ? '' : 'none';
+  const g = document.getElementById('bgMenuBtn'); if (g) g.style.display = devMaster ? '' : 'none';
+  if (!devMaster) BG.reset();
+  if ((!devAuth && view === 'bot_conv') || (!devMaster && view === 'bg')) setView('dev_over');
+}
 
 $('search').oninput=render;
 $('artistFilter').onchange=render;
@@ -4185,7 +4539,7 @@ document.querySelector(`.nav > button[data-view=""]`).classList.add('active');
 
 fetchData();
 devSyncNav();
-if (devPw && typeof DEV_API_URL !== 'undefined' && DEV_API_URL) devPost({ action: 'login' }).then(j => { if (j.master) { devMaster = true; spoilerPass(); render(); } }).catch(() => {});
+if (devPw && typeof DEV_API_URL !== 'undefined' && DEV_API_URL) devPost({ action: 'login' }).then(j => { if (j.master) { devMaster = true; devSyncNav(); spoilerPass(); render(); } }).catch(() => {});
 
 function setTheme(t){
   if (t === 'light') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
