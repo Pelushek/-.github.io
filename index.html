@@ -421,7 +421,7 @@ html[data-theme] .dv-task{background:var(--bubble,var(--soft));border-color:var(
 /* ===== Сезонные фоны: на общих стилях сайта (.topbar, .stats, .toolbar, .artist-panel, .work-col) ===== */
 .bg-wrap [hidden]{display:none!important}
 .bg-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.bg-actions a{text-decoration:none}
-.stats.bg-stats{grid-template-columns:repeat(6,minmax(0,1fr))}
+.stats.bg-stats{grid-template-columns:repeat(5,minmax(0,1fr))}
 .bg-stats .stat{text-align:left;color:var(--ink);font:inherit}.bg-stats .stat:hover{border-color:var(--accent)}
 .bg-stats .stat.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent),var(--shadow)}
 .bg-stats .stat span,.bg-stats .stat strong,.bg-stats .stat small{display:block}
@@ -4211,7 +4211,7 @@ function renderBot() {
 }
 // ===================== СЕЗОННЫЕ ФОНЫ (только администратор) =====================
 // Адрес веб-приложения из Code.gs «Сезонных фонов» (заканчивается на /exec). Пароль проверяется на сервере.
-const BG_API_URL = 'https://script.google.com/macros/s/AKfycbxPUjhZ_49BA9ED3GV2kguVdnlPw46jXcEu9qc3RofU1cPmribpGENLH6Z_Ws37uVlE/exec';
+const BG_API_URL = '';
 
 const BG = (() => {
   const S = { winter:'Зима', spring:'Весна', summer:'Лето', autumn:'Осень' };
@@ -4223,9 +4223,7 @@ const BG = (() => {
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const btn = (cls, text, fn) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = fn; return b; };
   const has = (d, s) => !!(d.seasons[s] && d.seasons[s].fileId);
-  const lacks = d => season.startsWith('ev:')
-    ? events.some(e => 'ev:' + e.name === season && !e.variants.some(v => v.items.some(i => i.id === d.id)))
-    : (season === 'all' ? KEYS : [season]).some(s => !has(d, s));
+  const lacks = d => (season === 'all' ? KEYS : [season]).some(s => !has(d, s));
 
   async function call(action, extra) {
     const r = await fetch(BG_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, password: devPw }, extra)) });
@@ -4248,7 +4246,6 @@ const BG = (() => {
       events = []; evError = '';
       try { const ev = await call('events'); if (g !== gen) return; events = ev; }
       catch (e) { if (g !== gen) return; evError = e.message; }
-      if (season.startsWith('ev:') && !events.some(e => 'ev:' + e.name === season)) season = 'all';
     } catch (e) { if (g !== gen) return; error = e.message; }
     loading = false; paint();
   }
@@ -4280,7 +4277,7 @@ const BG = (() => {
   function shell() {
     $('content').innerHTML = `<div class="bg-wrap" id="bgRoot">
       <div class="topbar"><div><div class="eyebrow">Панель координатора</div><h1>Сезонные фоны</h1></div>
-        <div class="bg-actions"><button type="button" class="btn" id="bgAdd">+ Локация</button><button type="button" class="btn" id="bgReload">↻ Обновить</button></div></div>
+        <div class="bg-actions"><button type="button" class="btn" id="bgAdd">+ Локация</button><button type="button" class="btn" id="bgAddEvent">+ Праздник</button><button type="button" class="btn" id="bgReload">↻ Обновить</button></div></div>
       <div class="stats bg-stats" id="bgSeasons"></div>
       <div class="toolbar"><div class="search"><input id="bgSearch" placeholder="Поиск по айди локации..." aria-label="Поиск по айди локации"></div>
         <select id="bgType" aria-label="Тип локации"></select>
@@ -4299,12 +4296,12 @@ const BG = (() => {
     $('bgType').onchange = e => { type = e.target.value || null; paint(); };
     $('bgReload').onclick = load;
     $('bgAdd').onclick = add;
+    $('bgAddEvent').onclick = addEvent;
   }
 
   function paint() {
     if (view !== 'bg' || !$('bgRoot')) return;
     const items = data || [], state = $('bgState');
-    const curEv = events.find(e => 'ev:' + e.name === season);
     const msg = !BG_API_URL ? 'Вкладка ещё не подключена: впишите в код BG_API_URL.' : loading ? 'Загружаю фоны из таблицы и Диска…' : error ? 'Не удалось загрузить: ' + error : '';
     state.textContent = msg; state.hidden = !msg;
 
@@ -4316,18 +4313,11 @@ const BG = (() => {
       b.append(el('span', '', k === 'all' ? 'Все сезоны' : S[k]), el('strong', '', total ? `${ready}/${total}` : '—'),
         el('small', '', !total ? '' : ready === total ? 'всё готово' : `не хватает: ${total - ready}`));
       return b;
-    }), ...events.map(ev => {
-      const n = items.filter(d => decorated(ev, d)).length;
-      const b = btn('stat' + (season === 'ev:' + ev.name ? ' on' : ''), null, () => { season = 'ev:' + ev.name; paint(); });
-      b.setAttribute('aria-pressed', season === 'ev:' + ev.name);
-      b.append(el('span', '', ev.name), el('strong', '', items.length ? `${n}/${items.length}` : '—'),
-        el('small', '', !items.length ? '' : n === items.length ? 'всё украшено' : `без украшений: ${items.length - n}`));
-      return b;
     }));
     $('bgType').replaceChildren(...['', ...types].map(t => { const o = el('option', '', t || 'Все типы'); o.value = t; return o; }));
     $('bgType').value = type || '';
     const list = items.filter(d => (type === null || d.type === type) && (!query || d.id.includes(query)) && (!onlyMiss || lacks(d)));
-    const grid = $('bgGrid'); grid.className = 'bg-grid' + (season === 'all' || curEv ? ' bg-wide' : '');
+    const grid = $('bgGrid'); grid.className = 'bg-grid' + (season === 'all' ? ' bg-wide' : '');
     observer.disconnect();
     grid.replaceChildren(...list.map(card));
     if (!msg && !list.length) { state.textContent = 'Ничего не найдено'; state.hidden = false; }
@@ -4348,8 +4338,6 @@ const BG = (() => {
     const id = btn('bg-id', d.id, () => navigator.clipboard.writeText(d.id).then(() => note('Айди скопирован')));
     id.title = 'Скопировать айди';
     head.append(id, el('span', 'bg-meta', [d.type, d.name].filter(Boolean).join(' · ')));
-    const curEv = events.find(e => 'ev:' + e.name === season);
-    if (curEv) { c.append(head, eventBlock(curEv, d, true)); return c; }
     const slots = el('div', 'bg-slots');
     slots.append(...(season === 'all' ? KEYS : [season]).map(s => slot(d, s)));
     c.append(head, slots);
@@ -4358,7 +4346,7 @@ const BG = (() => {
       marks.append(...KEYS.map(s => btn('sbadge' + (has(d, s) ? '' : ' gray'), (has(d, s) ? '✓ ' : 'нет: ') + S[s], () => { season = s; paint(); })));
       c.append(marks);
     }
-    c.append(...events.map(ev => eventBlock(ev, d, false)));
+    c.append(...events.map(ev => eventBlock(ev, d)));
     return c;
   }
   function slot(d, s) {
@@ -4428,12 +4416,10 @@ const BG = (() => {
   }
 
   // ---------- ивентовые (украшенные) варианты тех же локаций ----------
-  const isEv = () => season.startsWith('ev:');
   const variantName = v => v || 'Основной';
   const evItems = (ev, id) => ev.variants.map(v => ({ v, item: v.items.find(i => i.id === id) })).filter(x => x.item);
-  const decorated = (ev, d) => evItems(ev, d.id).length > 0;
 
-  function eventBlock(ev, d, flat) {
+  function eventBlock(ev, d) {
     const found = evItems(ev, d.id), grid = el('div', 'bg-evgrid');
     grid.append(...found.map(({ v, item }) => {
       const col = el('div', 'work-col'), title = el('div', 'col-title');
@@ -4455,7 +4441,6 @@ const BG = (() => {
     add.ondragleave = () => add.classList.remove('over');
     add.ondrop = e => { e.preventDefault(); add.classList.remove('over'); uploadEvent(ev, d, e.dataTransfer.files[0]); };
     col.append(title, add); grid.append(col);
-    if (flat) return grid;
     const key = d.id + '/' + ev.name, box = el('details', 'bg-event'), sum = el('summary');
     sum.append(el('b', '', ev.name), el('span', 'sbadge' + (found.length ? '' : ' gray'), found.length ? `вариантов: ${found.length}` : 'нет'));
     box.open = opened.has(key);
@@ -4503,6 +4488,14 @@ const BG = (() => {
       opened.add(d.id + '/' + ev.name);
       paint(); note('Готово: файл на Диске');
     } catch (e) { note('Ошибка: ' + e.message); }
+  }
+
+  async function addEvent() {
+    const name = (prompt('Название праздника, например Хэллоуин') || '').trim();
+    if (!name) return;
+    note('Добавляю праздник…', true);
+    try { await call('addEvent', { name }); await load(); note('Праздник добавлен: раздел появился под каждой локацией'); }
+    catch (e) { note('Ошибка: ' + e.message); }
   }
 
   return {
